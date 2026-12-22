@@ -49,7 +49,7 @@ pip install "safeclick-sdk[dev]"     # the [dev] extra adds `cryptography`, need
 
 | Command | What it does |
 |---|---|
-| `safeclick-ext new <name>` | Creates a working extension from the template inside the SDK: manifest, check, rule, storage kind, view, module, adapter, fixtures and tests |
+| `safeclick-ext new <name>` | Creates a working extension from the template inside the SDK: manifest, check, rule, storage kind, view, module, adapter, fixtures, tests and two GitHub workflows (`check.yml` on every push and pull request; `release.yml` builds, signs and publishes on a version tag) |
 | `safeclick-ext run` | A pretend SafeClick: runs your checks against the **fixture responses** in `fixtures/*.json` (DNS, TLS, certificates, HTTP), with SafeClick's limits (the operation kinds your manifest declares, operations on the asset's own host only, at most 20 operations, 1 s for `plan`, `parse` and a view, result and record sizes), then stores records, runs the rules and renders the views as SafeClick does. Fixtures run in name order as successive runs, so you see findings open, stay open and resolve. `--adapter` answers from your simulated adapter instead |
 | `safeclick-ext record` | **Development only.** Saves real answers from **a domain you own** as a fixture (`--own-domain` confirms it, `--resolver` names the DNS resolver). Plain standard-library lookups; private and local addresses are refused; nothing follows redirects |
 | `safeclick-ext preview` | Draws your views with SafeClick's look (light and dark) on `http://127.0.0.1:8765/`, from the same pretend run; `/gallery` shows every block. Localhost only, standard-library `http.server`, no scripts |
@@ -74,6 +74,16 @@ A fixture file:
 ```
 
 A response matches a planned operation exactly (kind, host, port, path and parameters).
+
+### Keep the key in the secret, delete the local copy
+
+Run `safeclick-ext keygen` once, outside the extension's folder. Give the public key it prints to SafeClick's console,
+copy the private key file into the repository secret `SAFECLICK_RELEASE_SIGNING_KEY`, then delete the file. Releases
+are signed only by the template's `.github/workflows/release.yml`: it runs only for `v<version>` tags of commits on the
+default branch, and only its Sign step receives the secret, which nothing prints. The template's `.gitignore` ignores
+`*.pem`, `*.key` and `safeclick-release-key.pem`, and `check` and `build` refuse to run while a private key file is
+anywhere in the folder (by name, or by a PEM private-key block in any file; `check --release` also looks inside the
+wheel).
 
 What the dev kit can't reproduce: anything that depends on the server (a name already in use there, a version older
 than the installed one, the catalogue, staff verification), real executor isolation, and the Inter font (the preview

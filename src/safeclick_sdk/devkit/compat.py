@@ -3,6 +3,8 @@
 
 It runs, before a release, what SafeClick will run on it, and reports every problem at once:
 
+  keys          no private key file anywhere in the project folder (`devkit.keyfiles`): the release key belongs only
+                in the GitHub secret
   layout        one top-level package with safeclick.json and entry.py; not a Django app (no apps.py), no
                 `migrations/` package, no symlinks, no compiled files
   manifest      valid against SafeClick's vocabulary (the SDK's CORE_VOCABULARY, which SafeClick keeps equal to its
@@ -36,7 +38,7 @@ from ..checks import Check
 from ..entry import ExtensionEntry
 from ..rules import FindingRule
 from ..views import ViewProvider
-from . import layout
+from . import keyfiles, layout
 from .project import ENTRY_ATTRIBUTE, ENTRY_MODULE, Project, ProjectError, import_class, imported, load_fixture
 
 # Never in extension code (SafeClick's runtime refuses some of these and its review refuses all of them).
@@ -287,8 +289,13 @@ def check_release(project: Project, out: Section) -> None:
         out.errors.append(str(error))
 
 
+def check_keys(root: Path, out: Section, where: str = "the project folder") -> None:
+    out.errors.extend(keyfiles.refusals(keyfiles.private_key_files(root), where))
+
+
 def run_checks(project: Project) -> CheckReport:
     report = CheckReport()
+    check_keys(project.root, report.section("keys"))
     check_layout(project, report.section("layout"))
     check_manifest(project, report.section("manifest"))
     check_code(project, report.section("code"))
@@ -303,9 +310,11 @@ def check_built_release(out_dir: Path, *, branch: str | None = None, public_key:
     from .wheel import read_release
 
     report = CheckReport()
+    check_keys(out_dir, report.section("keys"), "the release folder")
     out = report.section("release")
     try:
         meta, wheel_name, wheel = read_release(out_dir)
+        report.sections[0].errors.extend(keyfiles.refusals(keyfiles.private_keys_in_wheel(wheel), "the wheel"))
         release, _info, manifest = layout.check_release(meta, wheel_name, wheel, branch=branch)
         out.notes.append(f"{manifest.id} {manifest.version} from {release['branch']} at {release['commit'][:12]}")
     except (layout.Refusal, ProjectError) as error:

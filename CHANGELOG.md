@@ -17,6 +17,12 @@ without breaking extensions built for an earlier minor version of the same major
     refusal codes, plus layout, code and import rules.
   - `build`: the wheel, `safeclick.json`, `release.json` (safeclick-release/1) and `SHA256SUMS`.
   - `sign` and `keygen`: Ed25519 release signing.
+  - The private key stays out of the extension: `check` and `build` (even with `--skip-check`) refuse while a private
+    key file is anywhere in the project folder, and `check --release` also looks in the release folder and the wheel.
+  - The template has a `.gitignore` covering `*.pem`, `*.key` and `keygen`'s file, and two GitHub workflows: `check`
+    on every push and pull request (no secrets), and `release` on `v<version>` tags of commits on the default branch,
+    whose Sign step alone reads the secret `SAFECLICK_RELEASE_SIGNING_KEY`. Actions are pinned to commit SHAs.
+- The public-repository test now scans every file of every commit in the history, and access tokens.
 - New `dev` extra: `cryptography`, used only by `safeclick-ext sign` and `keygen` (`pip install "safeclick-sdk[dev]"`).
   The runtime SDK still has no dependencies.
 - The contract (manifest, checks, rules, adapters, views, storage) is unchanged from 1.2.0.

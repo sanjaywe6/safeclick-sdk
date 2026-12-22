@@ -36,6 +36,7 @@ def names_for(name: str, title: str | None = None, publisher: str | None = None)
     return {
         "id": ext_id, "package": ext_id, "dist": ext_id.replace("_", "-"), "name": display, "publisher": who,
         "sdk_range": f">={major}.{minor}.0,<{major + 1}.0.0", "sdk_pin": f">={major}.{minor}.0,<{major + 1}.0.0",
+        "sdk_version": SDK_VERSION,
     }
 
 
@@ -75,8 +76,7 @@ def create(target: str | Path, name: str, *, title: str | None = None, publisher
     for relative, text in template_files():
         parts = relative.removesuffix(".tmpl").split("/")
         parts = [values["package"] if p == "__package__" else p for p in parts]
-        if parts[-1].startswith("dot-"):
-            parts[-1] = "." + parts[-1][4:]
+        parts = ["." + p[4:] if p.startswith("dot-") else p for p in parts]
         path = root.joinpath(*parts)
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(render(text, values), encoding="utf-8", newline="\n")

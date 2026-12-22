@@ -51,7 +51,7 @@ def cmd_new(args) -> int:
         _err(str(error))
         return FAILED
     _say(f"Created {root}")
-    _say("Next: cd into it, `pip install -e .[dev]`, then `safeclick-ext check` and `safeclick-ext preview`.")
+    _say("Next: cd into it, then `safeclick-ext check`, `safeclick-ext run` and `safeclick-ext preview`; README.md has the release steps.")
     return OK
 
 
@@ -117,11 +117,18 @@ def cmd_check(args) -> int:
 
 
 def cmd_build(args) -> int:
-    from . import gitinfo, layout
+    from . import gitinfo, keyfiles, layout
     from .compat import run_checks
     from .wheel import read_release, write_release
 
     project = find_project(args.project)
+    # Always, even with --skip-check: a private key must never sit beside what is built and published.
+    keys = keyfiles.refusals(keyfiles.private_key_files(project.root), "the project folder")
+    if keys:
+        for problem in keys:
+            _err(f"keys: {problem}")
+        _err("a private key file is in the project folder; nothing built")
+        return PROBLEMS
     if not args.skip_check:
         report = run_checks(project)
         if not report.ok:

@@ -1,0 +1,66 @@
+# Builds, signs and publishes a release when a version tag (v<version>, equal to safeclick.json's) is pushed.
+#
+# - Runs only for tags, and stops unless the tagged commit is on the default branch.
+# - The signing key comes only from the secret SAFECLICK_RELEASE_SIGNING_KEY, only into the Sign step's environment,
+#   and is never printed (no shell tracing, no echo; GitHub also masks secrets in logs).
+# - Optional: protect the "release" environment (Settings, Environments) to allow only v* tags, and keep the secret
+#   there rather than as a repository secret.
+name: release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: read
+
+env:
+  # The SafeClick SDK and its dev kit, at the version this project was created with.
+  SAFECLICK_SDK: "safeclick-sdk[dev] @ git+https://github.com/sanjaywe6/safeclick-sdk@v{{sdk_version}}"
+
+jobs:
+  release:
+    if: github.ref_type == 'tag'
+    runs-on: ubuntu-latest
+    environment: release
+    permissions:
+      contents: write  # create the GitHub release and attach its files
+    env:
+      DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: The tagged commit must be on the default branch
+        run: |
+          if ! git merge-base --is-ancestor "$GITHUB_SHA" "refs/remotes/origin/$DEFAULT_BRANCH"; then
+            echo "::error::$GITHUB_REF_NAME is not on $DEFAULT_BRANCH; nothing is released"
+            exit 1
+          fi
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: Install the SDK
+        run: python -m pip install "$SAFECLICK_SDK"
+      - name: Build
+        run: safeclick-ext build --branch "$DEFAULT_BRANCH" --commit "$GITHUB_SHA"
+      - name: The tag must be v<version>
+        run: |
+          python - <<'EOF'
+          import json, os, sys
+          tag = json.load(open("dist/release.json"))["tag"]
+          if tag != os.environ["GITHUB_REF_NAME"]:
+              sys.exit(f"the tag {os.environ['GITHUB_REF_NAME']} is not {tag} (the version in safeclick.json)")
+          EOF
+      - name: Sign
+        env:
+          SAFECLICK_RELEASE_SIGNING_KEY: ${{ secrets.SAFECLICK_RELEASE_SIGNING_KEY }}
+        run: safeclick-ext sign --dist dist --key-env SAFECLICK_RELEASE_SIGNING_KEY
+      - name: Check the signed release
+        run: safeclick-ext check --release dist --branch "$DEFAULT_BRANCH"
+      - name: Publish the GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" dist/* --verify-tag --title "$GITHUB_REF_NAME" --notes "Signed SafeClick extension release."

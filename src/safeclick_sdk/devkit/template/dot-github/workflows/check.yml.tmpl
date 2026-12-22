@@ -1,0 +1,33 @@
+# On every push and pull request: the dev kit's compatibility check, the fixtures and the tests.
+# Needs no secret; read-only access to the repository.
+name: check
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+env:
+  # The SafeClick SDK and its dev kit, at the version this project was created with.
+  SAFECLICK_SDK: "safeclick-sdk[dev] @ git+https://github.com/sanjaywe6/safeclick-sdk@v{{sdk_version}}"
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: Install the SDK
+        run: python -m pip install "$SAFECLICK_SDK"
+      - name: Compatibility check
+        run: safeclick-ext check
+      - name: Fixtures (a pretend SafeClick, no network)
+        run: safeclick-ext run
+      - name: Tests
+        run: python -m unittest discover -s tests

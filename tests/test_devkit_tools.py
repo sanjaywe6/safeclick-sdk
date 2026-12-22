@@ -207,11 +207,19 @@ class CommandTests(ProjectCase):
         self.assertTrue(all(name.endswith(".tmpl") for name in files))
         self.assertFalse(list((DEVKIT / "template").rglob("*.py")))
         values = scaffold.names_for("mail-servers")
+
+        def leftover(name, text):
+            # No placeholder left; `{{` survives only as a GitHub Actions expression `${{ ` in a workflow file.
+            if name.replace("\\", "/").split("/")[0] in ("dot-github", ".github"):
+                text = text.replace("${{ ", "")
+            return "{{" in text
+
         for name, text in files.items():
-            self.assertNotIn("{{", scaffold.render(text, values), name)
+            self.assertFalse(leftover(name, scaffold.render(text, values)), name)
         for path in self.root.rglob("*"):
             if path.is_file():
-                self.assertNotIn("{{", path.read_text(encoding="utf-8"), path)
+                self.assertFalse(leftover(path.relative_to(self.root).as_posix(), path.read_text(encoding="utf-8")), path)
+        self.assertTrue((self.root / ".github" / "workflows" / "release.yml").is_file())
 
 
 def _imports(path: Path):

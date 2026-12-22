@@ -3,11 +3,29 @@
 A SafeClick extension built on `safeclick-sdk`.
 
 ```
-pip install -e ".[dev]"
+python -m pip install "safeclick-sdk[dev]{{sdk_pin}}"
 safeclick-ext check            # what SafeClick's installer and loader will check
 safeclick-ext run              # the checks, rules, storage and views against fixtures/
 safeclick-ext preview          # the views with SafeClick's look, on http://127.0.0.1:8765
 python -m unittest discover -s tests
 ```
 
-Releases: `safeclick-ext build`, then `safeclick-ext sign` with the release key (see the SDK's developer guide).
+`.github/workflows/check.yml` runs the same check, fixtures and tests on every push and pull request.
+
+## Releases
+
+Raise the version in `safeclick.json` and `pyproject.toml`, commit to the default branch, then push a tag `v<version>`
+(for example `v0.2.0`). `.github/workflows/release.yml` builds, signs and publishes the GitHub release that
+SafeClick's console installs. It runs only for tags, refuses a tag whose commit is not on the default branch, and is
+the only place a release is signed.
+
+## Keep the key in the secret, delete the local copy
+
+1. Once, **outside this folder**: `safeclick-ext keygen --out ../safeclick-release-key.pem`. It prints the public key;
+   give that to SafeClick's console as the trusted signing key.
+2. Copy the whole private key file into the repository secret `SAFECLICK_RELEASE_SIGNING_KEY` (Settings, Secrets and
+   variables, Actions). Only the release workflow's Sign step reads it; nothing prints it.
+3. **Delete the local file.** Never commit, send or paste the key anywhere else. `.gitignore` ignores `*.pem`, `*.key`
+   and `safeclick-release-key.pem`, and `safeclick-ext check` and `build` refuse to run while a private key file is
+   anywhere in this folder.
+4. If the key may have leaked: remove it from SafeClick's trusted keys, make a new pair and replace the secret.

@@ -1,7 +1,9 @@
 """
-This repository is public. Every text file is scanned for things that must never be in it: e-mail addresses (other
-than reserved example domains), IP addresses outside the documentation ranges, absolute paths from a developer's
-machine, private host names and deployment paths, and private keys. A match reports `path:line` only.
+This repository is public. Every text file, in the working tree and in every commit of the history (every blob
+reachable from any ref), is scanned for things that must never be in it: e-mail addresses (other than reserved example
+domains), IP addresses outside the documentation ranges, absolute paths from a developer's machine, private host names
+and deployment paths, private keys and access tokens. Every commit's author, committer and message are checked too. A
+match reports where it is, never what it is.
 """
 
 import ipaddress
@@ -23,7 +25,9 @@ FORBIDDEN = {
     "absolute user path": re.compile(r"[A-Za-z]:[\\/]+Users[\\/]|/home/[a-z]|/Users/[A-Za-z]"),
     "deployment path": re.compile(r"/opt/safeclick|/etc/safeclick|/var/lib/safeclick"),
     "private host name": re.compile(r"\b[a-z0-9-]+\.(?:test|local|internal|lan)\b(?::\d+)?", re.I),
-    "private key": re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY-----"),
+    "private key": re.compile(r"-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----"),
+    "access token": re.compile(r"\b(?:gh[pousr]_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{40,}|AKIA[0-9A-Z]{16}|"
+                               r"xox[abprs]-[A-Za-z0-9-]{10,}|sk-[A-Za-z0-9_-]{32,})"),
 }
 ALLOWED_HOSTS = {"health-check.invalid"}
 # The only addresses allowed in commit metadata: the publisher's GitHub no-reply address and co-author trailers.
@@ -50,6 +54,58 @@ def inside_a_git_checkout():
         return False
 
 
+def problems_in_text(where: str, text: str) -> list[str]:
+    problems = []
+    for number, line in enumerate(text.splitlines(), 1):
+        at = f"{where}:{number}"
+        for match in EMAIL.finditer(line):
+            if not EXAMPLE_DOMAINS.search(match.group(0)):
+                problems.append(f"{at}: e-mail address")
+        for match in IPV4.finditer(line):
+            try:
+                address = ipaddress.ip_address(match.group(1))
+            except ValueError:
+                continue
+            if not any(address in network for network in DOC_NETWORKS):
+                problems.append(f"{at}: IP address outside the documentation ranges")
+        for label, pattern in FORBIDDEN.items():
+            for match in pattern.finditer(line):
+                if label == "private host name" and match.group(0).lower() in ALLOWED_HOSTS:
+                    continue
+                problems.append(f"{at}: {label}")
+    return problems
+
+
+def scanned(path: str) -> bool:
+    name = path.rsplit("/", 1)[-1]
+    suffix = "." + name.rsplit(".", 1)[-1].lower() if "." in name else ""
+    return suffix in TEXT_SUFFIXES and name != "test_public_hygiene.py"
+
+
+def history_problems(repo: Path) -> tuple[list[str], int]:
+    """Problems in every text blob reachable from any ref of `repo`, and how many blobs were scanned."""
+    def run(*args, data=None):
+        return subprocess.run(["git", *args], cwd=repo, input=data, capture_output=True, check=True, timeout=120).stdout
+
+    blobs = {}  # every object reachable from any ref, with one path it had
+    for line in run("rev-list", "--all", "--objects").decode("utf-8").splitlines():
+        sha, _, path = line.partition(" ")
+        if path and sha not in blobs:
+            blobs[sha] = path
+    kinds = run("cat-file", "--batch-check", data="\n".join(blobs).encode() + b"\n").decode().splitlines()
+    wanted = [r.split()[0] for r in kinds if r.split()[1] == "blob" and scanned(blobs[r.split()[0]])]
+    data = run("cat-file", "--batch", data="\n".join(wanted).encode() + b"\n")
+    problems, offset = [], 0
+    for sha in wanted:  # each answer: "<sha> blob <size>\n" + content + "\n"
+        header_end = data.index(b"\n", offset)
+        got, _kind, size = data[offset:header_end].decode().split()
+        assert got == sha
+        content = data[header_end + 1:header_end + 1 + int(size)]
+        offset = header_end + 1 + int(size) + 1
+        problems += problems_in_text(f"{sha[:9]}:{blobs[sha]}", content.decode("utf-8", errors="replace"))
+    return problems, len(wanted)
+
+
 class PublicHygieneTests(unittest.TestCase):
     def test_commit_authors_committers_and_messages_carry_only_public_addresses(self):
         if not inside_a_git_checkout():
@@ -73,26 +129,42 @@ class PublicHygieneTests(unittest.TestCase):
     def test_nothing_private_in_any_text_file(self):
         problems = []
         for path in repository_files():
-            if not path.is_file() or path.suffix.lower() not in TEXT_SUFFIXES or path.name == "test_public_hygiene.py":
-                continue
-            for number, line in enumerate(path.read_text(encoding="utf-8", errors="replace").splitlines(), 1):
-                where = f"{path.relative_to(ROOT).as_posix()}:{number}"
-                for match in EMAIL.finditer(line):
-                    if not EXAMPLE_DOMAINS.search(match.group(0)):
-                        problems.append(f"{where}: e-mail address")
-                for match in IPV4.finditer(line):
-                    try:
-                        address = ipaddress.ip_address(match.group(1))
-                    except ValueError:
-                        continue
-                    if not any(address in network for network in DOC_NETWORKS):
-                        problems.append(f"{where}: IP address outside the documentation ranges")
-                for label, pattern in FORBIDDEN.items():
-                    for match in pattern.finditer(line):
-                        if label == "private host name" and match.group(0).lower() in ALLOWED_HOSTS:
-                            continue
-                        problems.append(f"{where}: {label}")
+            relative = path.relative_to(ROOT).as_posix()
+            if path.is_file() and scanned(relative):
+                problems += problems_in_text(relative, path.read_text(encoding="utf-8", errors="replace"))
         self.assertEqual(problems, [])
+
+    def test_nothing_private_in_any_file_of_any_commit(self):
+        if not inside_a_git_checkout():
+            self.skipTest("not a git checkout (for example an unpacked sdist)")
+        problems, scanned_blobs = history_problems(ROOT)
+        self.assertGreater(scanned_blobs, 0)
+        self.assertEqual(problems, [])
+
+    def test_the_history_scan_finds_what_was_deleted_later(self):
+        import shutil
+        import tempfile
+
+        repo = Path(tempfile.mkdtemp(prefix="sc-hygiene-"))
+        self.addCleanup(shutil.rmtree, repo, True)
+
+        def run(*args):
+            subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@example.com", *args], cwd=repo,
+                           capture_output=True, check=True, timeout=30)
+
+        try:
+            run("init", "-q")
+        except (OSError, subprocess.SubprocessError):
+            self.skipTest("git is not available")
+        (repo / "notes.md").write_text("ask " + "someone" + "@" + "mail.co" + "\n", encoding="utf-8")
+        run("add", "notes.md")
+        run("commit", "-q", "-m", "first")
+        (repo / "notes.md").write_text("nothing here\n", encoding="utf-8")
+        run("commit", "-q", "-am", "second")
+        problems, scanned_blobs = history_problems(repo)
+        self.assertEqual(scanned_blobs, 2)
+        self.assertEqual(len(problems), 1)
+        self.assertTrue(problems[0].endswith(":notes.md:1: e-mail address"), problems)
 
     def test_the_scanner_finds_what_it_must(self):
         samples = {
@@ -101,9 +173,12 @@ class PublicHygieneTests(unittest.TestCase):
             "path": "C:" + "\\Users\\x",
             "host": "app." + "test",
             "key": "-----BEGIN " + "PRIVATE KEY-----",
+            "token": "gh" + "p_" + "A1b2C3d4" * 5,
         }
         self.assertTrue(EMAIL.search(samples["e-mail"]) and not EXAMPLE_DOMAINS.search(samples["e-mail"]))
         self.assertFalse(any(ipaddress.ip_address(IPV4.search(samples["ip"]).group(1)) in n for n in DOC_NETWORKS))
         self.assertTrue(FORBIDDEN["absolute user path"].search(samples["path"]))
         self.assertTrue(FORBIDDEN["private host name"].search(samples["host"]))
         self.assertTrue(FORBIDDEN["private key"].search(samples["key"]))
+        self.assertTrue(FORBIDDEN["access token"].search(samples["token"]))
+        self.assertTrue(problems_in_text("x", samples["e-mail"] + " " + samples["host"]))
