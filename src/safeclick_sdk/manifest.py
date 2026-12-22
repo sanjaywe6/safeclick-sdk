@@ -8,6 +8,10 @@ Extension manifests: `safeclick.json` in an extension package (standard library 
 sizes and duplicate JSON keys are errors.
 
 SafeClick namespaces an extension's check-type and finding-rule keys as `<id>.<KEY>` (`Manifest.namespaced`).
+
+Since SDK 1.2.0 a manifest may also declare `views` (screens made of view blocks, `safeclick_sdk.views`), `storage`
+(the kinds of record it keeps in SafeClick, `safeclick_sdk.storage`), `modules` (parts an organisation can switch
+off) and a `statement_addon` (public-audit checks, `safeclick_sdk.statement`).
 """
 
 from __future__ import annotations
@@ -20,6 +24,9 @@ from pathlib import Path
 
 from .operations import OPERATION_KINDS
 from .schema import SchemaError, validate_schema
+from .statement import ADDON_VERSION, MAX_ADDON_CHECKS, MAX_ADDON_TEXT, TARGET_SCOPES, AddonCheck, StatementAddon
+from .storage import KIND_PATTERN as RECORD_KIND_PATTERN
+from .storage import StorageError, StorageKind
 from .version import parse_range, parse_version
 
 MAX_MANIFEST_BYTES = 65536
@@ -41,11 +48,17 @@ MIN_INTERVAL_MINUTES, MAX_INTERVAL_MINUTES = 5, 10080  # five minutes .. one wee
 _TOP_KEYS = {
     "id", "name", "version", "sdk", "summary", "description", "publisher", "category", "icon", "asset_types",
     "tier", "verification", "authorisation", "check_types", "uses_core_checks", "run_order", "finding_rules", "scheduled_jobs",
-    "ui", "signature",
+    "ui", "signature", "views", "modules", "storage", "statement_addon",
 }
 # No dependencies between extensions: shared logic belongs in the SDK and network operations in SafeClick. Any of these keys is refused with its own message (any other unknown key is "unknown key").
 DEPENDENCY_KEYS = frozenset({"depends_on", "dependencies", "requires", "extensions", "peer_dependencies"})
-_REQUIRED_TOP = _TOP_KEYS - {"summary", "check_types", "uses_core_checks", "run_order", "finding_rules", "scheduled_jobs", "ui", "signature"}
+_REQUIRED_TOP = _TOP_KEYS - {
+    "summary", "check_types", "uses_core_checks", "run_order", "finding_rules", "scheduled_jobs", "ui", "signature",
+    "views", "modules", "storage", "statement_addon",
+}
+# Where a view is drawn (safeclick_sdk.views.PLACEMENTS; repeated here so this module needs no view code).
+PLACEMENTS = frozenset({"asset_tab", "dashboard_card", "extension_page"})
+MAX_VIEWS, MAX_MODULES, MAX_STORAGE_KINDS = 20, 10, 20
 
 
 class ManifestError(ValueError):
@@ -108,6 +121,26 @@ class UiSpec:
 
 
 @dataclass(frozen=True)
+class ViewSpec:
+    key: str
+    title: str
+    placement: str  # asset_tab | dashboard_card | extension_page
+    provider: str  # "package.module:ClassName" implementing safeclick_sdk.views.ViewProvider
+    reads: tuple[str, ...] = ()  # record kinds SafeClick loads for the provider
+    asset_types: tuple[str, ...] = ()  # asset_tab only: the asset types it shows on (default: the extension's)
+
+
+@dataclass(frozen=True)
+class ModuleSpec:
+    key: str
+    name: str
+    description: str
+    default: bool  # on (True) or off (False) for an organisation that never switched it
+    checks: tuple[str, ...] = ()  # own check-type keys
+    views: tuple[str, ...] = ()  # own view keys
+
+
+@dataclass(frozen=True)
 class Signature:
     key_id: str
     value: str
@@ -135,6 +168,10 @@ class Manifest:
     ui: UiSpec = UiSpec(nav=None, slots=())
     summary: str = ""
     signature: Signature | None = None
+    views: tuple[ViewSpec, ...] = ()
+    modules: tuple[ModuleSpec, ...] = ()
+    storage: tuple[StorageKind, ...] = ()
+    statement_addon: StatementAddon | None = None
 
     def namespaced(self, key: str) -> str:
         """Core's name for one of this extension's check-type or finding-rule keys: `<id>.<KEY>`."""
@@ -147,6 +184,19 @@ class Manifest:
     @property
     def rule_keys(self) -> tuple[str, ...]:
         return tuple(self.namespaced(r.key) for r in self.finding_rules)
+
+    def module_of_check(self, key: str) -> ModuleSpec | None:
+        """The module covering one of this extension's check types (un-namespaced key), or None (always on)."""
+        return next((m for m in self.modules if key in m.checks), None)
+
+    def module_of_view(self, key: str) -> ModuleSpec | None:
+        return next((m for m in self.modules if key in m.views), None)
+
+    def storage_kind(self, kind: str) -> StorageKind | None:
+        return next((s for s in self.storage if s.kind == kind), None)
+
+    def view(self, key: str) -> ViewSpec | None:
+        return next((v for v in self.views if v.key == key), None)
 
 
 # ------------------------------------------------------------------------------------------------------------ parsing
@@ -358,6 +408,11 @@ def load_manifest(source, vocabulary: CoreVocabulary | None = None) -> Manifest:
         slots = _choices(_list(raw_ui, "slots", "ui.", max_items=len(SLOTS)), "ui.slots", SLOTS, "slot")
         ui = UiSpec(nav=nav, slots=slots)
 
+    storage = _storage(data, p)
+    views = _views(data, p, {s.kind for s in storage}, asset_types)
+    modules = _modules(data, p, own_keys, [v.key for v in views])
+    addon = _addon(data, check_types, authorisation)
+
     signature = None
     if "signature" in data:
         raw_sig = _object(data["signature"], "signature", {"key_id", "value"}, {"key_id", "value"})
@@ -370,11 +425,132 @@ def load_manifest(source, vocabulary: CoreVocabulary | None = None) -> Manifest:
         category=data["category"], icon=data["icon"], asset_types=asset_types, verification=data["verification"],
         authorisation=authorisation, tier=data["tier"], check_types=check_types, uses_core_checks=uses_core, run_order=tuple(run_order),
         finding_rules=tuple(rules), scheduled_jobs=tuple(jobs), ui=ui, summary=summary, signature=signature,
+        views=views, modules=modules, storage=storage, statement_addon=addon,
     )
 
 
+def _bool(value, path: str) -> bool:
+    if not isinstance(value, bool):
+        raise ManifestError(path, "true or false")
+    return value
+
+
+def _storage(data: dict, p: str) -> tuple[StorageKind, ...]:
+    kinds: list[StorageKind] = []
+    for index, item in enumerate(_list(data, "storage", p, max_items=MAX_STORAGE_KINDS)):
+        path = f"storage[{index}]"
+        raw = _object(item, path, {"kind", "version", "schema", "max_bytes"}, {"kind", "version", "schema"})
+        if not isinstance(raw["kind"], str) or not RECORD_KIND_PATTERN.fullmatch(raw["kind"]):
+            raise ManifestError(f"{path}.kind", "lower snake case, 2-40 characters, starting with a letter")
+        if any(k.kind == raw["kind"] for k in kinds):
+            raise ManifestError(f"{path}.kind", f"duplicate record kind {raw['kind']!r}")
+        try:
+            validate_schema(raw["schema"], f"{path}.schema")
+        except SchemaError as error:
+            raise ManifestError(error.path, error.message) from None
+        try:
+            kinds.append(StorageKind(raw["kind"], raw["version"], raw["schema"], raw.get("max_bytes", 16384)))
+        except StorageError as error:
+            field_name, _, message = str(error).partition(": ")
+            raise ManifestError(f"{path}.{field_name}", message) from None
+    return tuple(kinds)
+
+
+def _views(data: dict, p: str, kinds: set[str], asset_types: tuple[str, ...]) -> tuple[ViewSpec, ...]:
+    views: list[ViewSpec] = []
+    for index, item in enumerate(_list(data, "views", p, max_items=MAX_VIEWS)):
+        path = f"views[{index}]"
+        raw = _object(item, path, {"key", "title", "placement", "provider", "reads", "asset_types"}, {"key", "title", "placement", "provider"})
+        key = raw["key"]
+        if not isinstance(key, str) or not KEY_PATTERN.fullmatch(key):
+            raise ManifestError(f"{path}.key", "UPPER_SNAKE_CASE, 2-40 characters")
+        if any(v.key == key for v in views):
+            raise ManifestError(f"{path}.key", f"duplicate view {key!r}")
+        title = _text(raw, "title", f"{path}.", max_length=80)
+        if raw["placement"] not in PLACEMENTS:
+            raise ManifestError(f"{path}.placement", f"one of {sorted(PLACEMENTS)}")
+        provider = raw["provider"]
+        if not isinstance(provider, str) or len(provider) > 200 or not CLASS_PATTERN.fullmatch(provider):
+            raise ManifestError(f"{path}.provider", "'package.module:ClassName'")
+        reads = _choices(_list(raw, "reads", f"{path}.", max_items=MAX_STORAGE_KINDS), f"{path}.reads", frozenset(kinds), "declared record kind")
+        types: tuple[str, ...] = ()
+        if "asset_types" in raw:
+            if raw["placement"] != "asset_tab":
+                raise ManifestError(f"{path}.asset_types", "only for an asset_tab view")
+            types = _choices(
+                _list(raw, "asset_types", f"{path}.", max_items=20, non_empty=True), f"{path}.asset_types",
+                frozenset(asset_types), "asset type of this extension",
+            )
+        views.append(ViewSpec(key, title, raw["placement"], provider, reads, types))
+    return tuple(views)
+
+
+def _modules(data: dict, p: str, check_keys: list[str], view_keys: list[str]) -> tuple[ModuleSpec, ...]:
+    modules: list[ModuleSpec] = []
+    claimed: dict[str, str] = {}
+    for index, item in enumerate(_list(data, "modules", p, max_items=MAX_MODULES)):
+        path = f"modules[{index}]"
+        raw = _object(item, path, {"key", "name", "description", "default", "checks", "views"}, {"key", "name", "description", "default"})
+        key = raw["key"]
+        if not isinstance(key, str) or not KEY_PATTERN.fullmatch(key):
+            raise ManifestError(f"{path}.key", "UPPER_SNAKE_CASE, 2-40 characters")
+        if any(m.key == key for m in modules):
+            raise ManifestError(f"{path}.key", f"duplicate module {key!r}")
+        name = _text(raw, "name", f"{path}.", max_length=80)
+        description = _text(raw, "description", f"{path}.", max_length=300)
+        default = _bool(raw["default"], f"{path}.default")
+        checks = _choices(_list(raw, "checks", f"{path}.", max_items=20), f"{path}.checks", frozenset(check_keys), "own check type")
+        views = _choices(_list(raw, "views", f"{path}.", max_items=MAX_VIEWS), f"{path}.views", frozenset(view_keys), "own view")
+        if not checks and not views:
+            raise ManifestError(path, "a module covers at least one check type or view")
+        for what, keys in (("checks", checks), ("views", views)):
+            for i, item_key in enumerate(keys):
+                owner = claimed.get(f"{what}:{item_key}")
+                if owner is not None:
+                    raise ManifestError(f"{path}.{what}[{i}]", f"{item_key!r} is already in module {owner!r}")
+                claimed[f"{what}:{item_key}"] = key
+        modules.append(ModuleSpec(key, name, description, default, checks, views))
+    return tuple(modules)
+
+
+def _addon(data: dict, check_types, authorisation) -> StatementAddon | None:
+    if "statement_addon" not in data:
+        return None
+    path = "statement_addon"
+    raw = _object(data["statement_addon"], path, {"version", "text", "checks"}, {"version", "text", "checks"})
+    if "PUBLIC_AUDIT" not in authorisation:
+        raise ManifestError(path, "a statement add-on needs 'PUBLIC_AUDIT' in authorisation")
+    if not isinstance(raw["version"], str) or not ADDON_VERSION.fullmatch(raw["version"]):
+        raise ManifestError(f"{path}.version", "'YYYY-MM-DD' followed by a lower-case letter, e.g. 2026-12-22a")
+    text = raw["text"]
+    if not isinstance(text, str) or not text.strip() or len(text) > MAX_ADDON_TEXT or text != text.strip():
+        raise ManifestError(f"{path}.text", f"a non-empty string of at most {MAX_ADDON_TEXT} characters, no surrounding spaces")
+    if any(ord(ch) < 0x20 and ch != "\n" for ch in text) or any(0x7F <= ord(ch) <= 0x9F for ch in text) or "<" in text:
+        raise ManifestError(f"{path}.text", "plain text only (no control characters or angle brackets)")
+    by_key = {c.key: c for c in check_types}
+    seen = set()
+    checks = []
+    for index, item in enumerate(_list(raw, "checks", f"{path}.", max_items=MAX_ADDON_CHECKS, required=True, non_empty=True)):
+        where = f"{path}.checks[{index}]"
+        entry = _object(item, where, {"check", "operation", "target_scope"}, {"check", "operation", "target_scope"})
+        spec = by_key.get(entry["check"])
+        if spec is None:
+            raise ManifestError(f"{where}.check", "one of this extension's own check types")
+        if spec.assessment_class != "PUBLIC_PASSIVE":
+            raise ManifestError(f"{where}.check", "only a PUBLIC_PASSIVE check type can run on a public-audit basis")
+        if entry["operation"] not in spec.operations:
+            raise ManifestError(f"{where}.operation", f"one of the check type's operations {list(spec.operations)}")
+        if entry["target_scope"] not in TARGET_SCOPES:
+            raise ManifestError(f"{where}.target_scope", f"one of {sorted(TARGET_SCOPES)}")
+        if (entry["check"], entry["operation"]) in seen:
+            raise ManifestError(where, "listed twice")
+        seen.add((entry["check"], entry["operation"]))
+        checks.append(AddonCheck(entry["check"], entry["operation"], entry["target_scope"]))
+    return StatementAddon(raw["version"], text, tuple(checks))
+
+
 __all__ = [
-    "CheckTypeSpec", "CoreVocabulary", "FindingRuleSpec", "Manifest", "ManifestError", "NavSpec", "ScheduledJob",
-    "Signature", "TIERS", "UiSpec", "load_manifest",
+    "CheckTypeSpec", "CoreVocabulary", "FindingRuleSpec", "Manifest", "ManifestError", "ModuleSpec", "NavSpec",
+    "PLACEMENTS", "ScheduledJob", "Signature", "TIERS", "UiSpec", "ViewSpec", "load_manifest",
 ]
 

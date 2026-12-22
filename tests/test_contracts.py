@@ -75,7 +75,7 @@ class IndependenceTests(unittest.TestCase):
         src = Path(__file__).resolve().parents[1] / "src"
         probe = (
             "import sys, importlib, pkgutil; sys.path.insert(0, sys.argv[1]); import safeclick_sdk; "
-            "[importlib.import_module('safeclick_sdk.' + m.name) for m in pkgutil.iter_modules(safeclick_sdk.__path__)]; "
+            "names = [m.name for m in pkgutil.walk_packages(safeclick_sdk.__path__, 'safeclick_sdk.')]; [importlib.import_module(n) for n in names]; assert 'safeclick_sdk.helpers.web' in names, names; "
             "bad = sorted(m for m in sys.modules if m.split('.')[0] in "
             "{'django','rest_framework','cryptography','socket','ssl','http','subprocess','asyncio','requests'} "
             "or m == 'urllib.request'); "  # urllib.parse is pure parsing (pathlib imports it)

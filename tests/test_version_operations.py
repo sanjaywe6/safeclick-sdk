@@ -22,9 +22,10 @@ class VersionTests(unittest.TestCase):
                 parse_range(bad)
 
     def test_is_compatible(self):
-        self.assertEqual(SDK_VERSION, "1.1.0")
+        self.assertEqual(SDK_VERSION, "1.2.0")
         self.assertTrue(is_compatible(">=1.0.0,<2.0.0"))
-        self.assertFalse(is_compatible(">=1.2.0,<2.0.0"))
+        self.assertTrue(is_compatible(">=1.2.0,<2.0.0"))
+        self.assertFalse(is_compatible(">=1.3.0,<2.0.0"))
         self.assertFalse(is_compatible(">=0.1.0,<1.0.0"))
         self.assertFalse(is_compatible("garbage"))
         self.assertTrue(is_compatible(">=1.0.0,<2.0.0", "1.9.9"))

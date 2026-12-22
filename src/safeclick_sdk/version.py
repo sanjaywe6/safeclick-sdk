@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import re
 
-SDK_VERSION = "1.1.0"
+SDK_VERSION = "1.2.0"
 
 _SEMVER = re.compile(r"^(0|[1-9]\d{0,3})\.(0|[1-9]\d{0,3})\.(0|[1-9]\d{0,3})$")
 _BOUND = re.compile(r"^(>=|<)\s*(\S+)$")

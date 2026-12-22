@@ -6,8 +6,9 @@ A `Check` turns one asset into operation requests (`plan`) and one validated ada
   * `plan` is pure: no I/O, no network, no database. Core runs it under a time and size limit and drops the whole job
     if it misbehaves; every request it returns must use an operation kind the manifest declares for this check type.
   * `parse` receives the adapter result only after Core has validated it against the check type's `result_schema` and
-    applied its own sanitising. It returns observations; SafeClick stores them for the organisation. An extension
-    never receives a database handle here.
+    applied its own sanitising. It returns observations, and since SDK 1.2.0 it may also return
+    `safeclick_sdk.storage.Record` items (kinds declared in the manifest's `storage`); SafeClick validates and stores
+    both for the organisation. An extension never receives a database handle here.
 """
 
 from __future__ import annotations
@@ -83,5 +84,5 @@ class Check(ABC):
         """Pure: the operations to perform for `target`. No I/O."""
 
     @abstractmethod
-    def parse(self, request: OperationRequest, validated_result: Mapping[str, Any], context: CheckContext) -> list[Observation]:
-        """Observations from one operation's validated result. No I/O."""
+    def parse(self, request: OperationRequest, validated_result: Mapping[str, Any], context: CheckContext) -> list:
+        """Observations (and, since SDK 1.2.0, storage Records) from one operation's validated result. No I/O."""

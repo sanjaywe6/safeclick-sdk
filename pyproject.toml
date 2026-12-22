@@ -4,7 +4,7 @@ build-backend = "flit_core.buildapi"
 
 [project]
 name = "safeclick-sdk"
-version = "1.1.0"
+version = "1.2.0"
 description = "The versioned contract for building SafeClick extensions: manifest, checks, finding rules and adapters."
 readme = "README.md"
 requires-python = ">=3.11"
