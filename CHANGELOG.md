@@ -3,7 +3,7 @@
 All notable changes to `safeclick-sdk`. Versions follow semantic versioning: a new minor version adds to the contract
 without breaking extensions built for an earlier minor version of the same major version.
 
-## 1.3.0 (unreleased)
+## 1.3.0 (2026-12-22)
 
 - The dev kit, `safeclick_sdk.devkit`, and its command `safeclick-ext` (also `python -m safeclick_sdk.devkit`).
   Development only: SafeClick never imports it and the rest of the SDK doesn't either.
@@ -33,7 +33,7 @@ without breaking extensions built for an earlier minor version of the same major
   with. The release workflow runs `safeclick-ext check` as a step of its own before building.
 - The contract (manifest, checks, rules, adapters, views, storage) is unchanged from 1.2.0.
 
-## 1.2.0 (unreleased)
+## 1.2.0 (2026-12-22, not released separately; part of 1.3.0)
 
 - View blocks (`safeclick_sdk.views`): view data made of eight block types (summary cards, key-value list, table,
   timeline, status checklist, time-series chart, empty state, text notice), text only, internal links only, capped
@@ -50,7 +50,7 @@ without breaking extensions built for an earlier minor version of the same major
 - Helpers: `safeclick_sdk.helpers.dns`, `.mail` (SPF, DMARC), `.certificates`, `.web` (headers, redirects) and
   finding builders in `safeclick_sdk.findings`.
 
-## 1.1.0 (unreleased)
+## 1.1.0 (2026-12-22, not released separately; part of 1.3.0)
 
 - First release as a standalone package (`pip install safeclick-sdk`). Until now the contract shipped inside SafeClick
   as version 1.0.0; the modules and their rules are unchanged.
