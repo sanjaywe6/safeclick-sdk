@@ -246,6 +246,9 @@ class TemplateWorkflowTests(unittest.TestCase):
         self.assertIn("exit 1", steps(self.release)[guard])
         self.assertLess(guard, names.index("Install the SDK"))
         self.assertLess(guard, names.index("Sign"))
+        self.assertLess(names.index("Compatibility check"), names.index("Build"))
+        self.assertLess(names.index("Build"), names.index("Sign"))
+        self.assertLess(names.index("Sign"), names.index("Publish the GitHub release"))
         self.assertIn("fetch-depth: 0", self.release)
 
     def test_the_key_is_read_only_from_the_secret_only_by_the_sign_step(self):

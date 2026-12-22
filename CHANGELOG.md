@@ -23,8 +23,14 @@ without breaking extensions built for an earlier minor version of the same major
     on every push and pull request (no secrets), and `release` on `v<version>` tags of commits on the default branch,
     whose Sign step alone reads the secret `SAFECLICK_RELEASE_SIGNING_KEY`. Actions are pinned to commit SHAs.
 - The public-repository test now scans every file of every commit in the history, and access tokens.
-- New `dev` extra: `cryptography`, used only by `safeclick-ext sign` and `keygen` (`pip install "safeclick-sdk[dev]"`).
-  The runtime SDK still has no dependencies.
+- New `dev` extra: `cryptography`, used only by `safeclick-ext sign` and `keygen`. The runtime SDK still has no
+  dependencies.
+- The developer guide in `docs/`: quick start, lifecycle, manifest, checks and operations, view blocks with pictures
+  from `preview`, storage, modules and statement add-ons, testing with fixtures, helpers, limits and refusals,
+  releases and versions.
+- The SDK is installed from its GitHub tags (`safeclick-sdk @ git+https://github.com/sanjaywe6/safeclick-sdk@v1.3.0`);
+  it isn't on PyPI. The template's README and workflows install it that way, at the version the project was created
+  with. The release workflow runs `safeclick-ext check` as a step of its own before building.
 - The contract (manifest, checks, rules, adapters, views, storage) is unchanged from 1.2.0.
 
 ## 1.2.0 (unreleased)

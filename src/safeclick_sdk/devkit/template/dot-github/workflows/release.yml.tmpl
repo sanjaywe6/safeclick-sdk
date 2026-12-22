@@ -44,6 +44,8 @@ jobs:
           python-version: "3.12"
       - name: Install the SDK
         run: python -m pip install "$SAFECLICK_SDK"
+      - name: Compatibility check
+        run: safeclick-ext check
       - name: Build
         run: safeclick-ext build --branch "$DEFAULT_BRANCH" --commit "$GITHUB_SHA"
       - name: The tag must be v<version>

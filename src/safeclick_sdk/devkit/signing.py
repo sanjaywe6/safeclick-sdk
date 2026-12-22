@@ -39,7 +39,7 @@ def _crypto():
         from cryptography.hazmat.primitives import serialization
         from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey, Ed25519PublicKey
     except ImportError:
-        raise SigningError('signing needs the dev extra: pip install "safeclick-sdk[dev]"') from None
+        raise SigningError('signing needs the dev extra (cryptography): install "safeclick-sdk[dev]"') from None
     return serialization, Ed25519PrivateKey, Ed25519PublicKey
 
 

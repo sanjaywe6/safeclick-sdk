@@ -5,8 +5,14 @@ in a manifest (`safeclick.json`) and implements a few small, pure interfaces; Sa
 SafeClick itself to build one: this package (standard library only, no dependencies) is the whole contract.
 
 ```
-pip install safeclick-sdk
+pip install "safeclick-sdk @ git+https://github.com/sanjaywe6/safeclick-sdk@v1.3.0"
 ```
+
+The SDK is installed from its GitHub tags; it isn't published on PyPI.
+
+**Developer guide:** [`docs/`](docs/README.md) covers everything from a quick start to signed releases: the manifest,
+checks and operations, view blocks (with pictures), storage, modules, testing with fixtures, helpers, limits and
+refusals, and versions.
 
 ## What is in it
 
@@ -44,7 +50,7 @@ A command-line tool for building an extension without a SafeClick server, a data
 development only: SafeClick never imports it (`safeclick_sdk.devkit`), and nothing from it ships in an extension.
 
 ```
-pip install "safeclick-sdk[dev]"     # the [dev] extra adds `cryptography`, needed only by sign and keygen
+pip install "safeclick-sdk[dev] @ git+https://github.com/sanjaywe6/safeclick-sdk@v1.3.0"   # [dev] adds `cryptography`, needed only by sign and keygen
 ```
 
 | Command | What it does |
