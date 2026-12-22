@@ -11,7 +11,17 @@ from .test_manifest import valid
 
 class VocabularyTests(unittest.TestCase):
     def test_the_public_values(self):
-        self.assertIn("DOMAIN", safeclick_sdk.ASSET_TYPES)
+        # Part of the public contract: a change here is a new SDK version and a CHANGELOG entry.
+        self.assertEqual(safeclick_sdk.ASSET_TYPES, {
+            "DOMAIN", "SUBDOMAIN", "IP_ADDRESS", "URL", "WEB_APPLICATION", "CLOUD_RESOURCE", "NETWORK_DEVICE",
+            "ENDPOINT", "SERVER", "OTHER",
+        })
+        self.assertEqual(safeclick_sdk.FINDING_CATEGORIES, {
+            "TLS_CERTIFICATE", "DNS", "CONFIGURATION", "EXPOSURE", "AUTHENTICATION", "ACCESS_CONTROL", "INJECTION",
+            "CRYPTOGRAPHY", "SOFTWARE_VULNERABILITY", "OTHER",
+        })
+        self.assertEqual(safeclick_sdk.CATEGORIES,
+                         {"DOMAIN_SECURITY", "WEBSITE_SECURITY", "EMAIL_SECURITY", "THREAT_INTELLIGENCE"})
         self.assertEqual(safeclick_sdk.SEVERITIES, {"CRITICAL", "HIGH", "MEDIUM", "LOW", "INFORMATIONAL"})
         self.assertEqual(safeclick_sdk.ICONS, {"activity", "globe", "mail", "radar", "shield"})
         self.assertEqual(safeclick_sdk.CORE_CHECK_TYPES, frozenset())
