@@ -38,6 +38,29 @@ class StorageKindTests(unittest.TestCase):
         self.assertTrue(record_problems(kind, {"mx": [float("nan")]}))
         self.assertEqual(payload_size({"b": 1, "a": "é"}), len('{"a":"é","b":1}'.encode()))
 
+    def test_payloads_are_plain_printable_ascii_json(self):
+        schema = {"type": "object", "properties": {"name": {"type": "string", "maxLength": 4096}, "n": {"type": "integer"},
+                                                   "names": {"type": "array", "items": {"type": "string"}}}}
+        kind = StorageKind("anything", 1, schema, max_bytes=65536)
+        self.assertEqual(record_problems(kind, {"name": "xn--bcher-kva.example", "n": 2**53, "names": ["a b ~"]}), [])
+        refused = {
+            "non-ASCII text": {"name": "bücher.example"},
+            "control character": {"name": "a\u0000b"},
+            "line break": {"name": "a\nb"},
+            "non-ASCII text in a list": {"names": ["ok", "é"]},
+            "too long text": {"name": "x" * 2049},
+            "integer beyond 2**53": {"n": -(2**53) - 1},
+        }
+        for label, payload in refused.items():
+            with self.subTest(label):
+                problems = record_problems(kind, payload)
+                self.assertEqual(len(problems), 1, label)
+                self.assertIn("payload", problems[0])
+        from safeclick_sdk.storage import _plain_problem
+
+        self.assertIn("keys", _plain_problem({"é": 1}, "payload", 0))
+        self.assertIn("nested", _plain_problem([[[[[[[[[["x"]]]]]]]]]], "payload", 0))
+        self.assertIn("JSON values", _plain_problem({"a": object()}, "payload", 0))
 
 class RecordTests(unittest.TestCase):
     def test_record_is_frozen_and_validated(self):

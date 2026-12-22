@@ -17,6 +17,10 @@ asset and time range (`ViewContext.records`). Retention is set by SafeClick (rec
 are removed); uninstalling an extension keeps its records. Records written under an earlier `version` of a kind are
 kept as they were: read `StoredRecord.version` and convert old payloads when you change a kind's schema.
 
+Payload values are plain JSON that SafeClick re-checks like observations: strings and keys are printable ASCII
+(space to `~`, at most 2048 characters; encode international names as punycode), nesting is at most 8 levels deep and
+integers stay within +/- 2**53.
+
 `diff()` and `changes()` are the change-detection helpers: what changed between two payloads, and between each
 record and the one before it.
 """
@@ -36,6 +40,9 @@ DEFAULT_MAX_BYTES = 16384
 MAX_MAX_BYTES = 65536
 MAX_KIND_VERSION = 1000
 MAX_RECORDS_PER_RUN = 32  # records one parse() may return
+MAX_DEPTH = 8
+MAX_TEXT = 2048
+_PRINTABLE_ASCII = re.compile(r"^[\x20-\x7e]*$")
 _TIMESTAMP = re.compile(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$")
 
 
@@ -78,7 +85,41 @@ def record_problems(kind: StorageKind, payload) -> list[str]:
         return ["payload: JSON values only (no NaN or infinity)"]
     if size > kind.max_bytes:
         return [f"payload: {size} bytes, more than this kind's {kind.max_bytes}"]
+    plain = _plain_problem(payload, "payload", 0)
+    if plain:
+        return [plain]
     return validate_value(dict(kind.schema), payload, "payload")
+
+
+def _text_ok(value: str) -> bool:
+    return len(value) <= MAX_TEXT and bool(_PRINTABLE_ASCII.match(value))
+
+
+def _plain_problem(value, path: str, depth: int) -> str:
+    """The first value SafeClick's re-check would refuse ("" when there is none)."""
+    if depth > MAX_DEPTH:
+        return f"{path}: nested more than {MAX_DEPTH} levels"
+    if isinstance(value, str):
+        return "" if _text_ok(value) else f"{path}: printable ASCII text of at most {MAX_TEXT} characters"
+    if isinstance(value, bool) or value is None or isinstance(value, float):
+        return ""
+    if isinstance(value, int):
+        return "" if -(2**53) <= value <= 2**53 else f"{path}: an integer within +/- 2**53"
+    if isinstance(value, (list, tuple)):
+        for index, item in enumerate(value):
+            problem = _plain_problem(item, f"{path}[{index}]", depth + 1)
+            if problem:
+                return problem
+        return ""
+    if isinstance(value, Mapping):
+        for key, item in value.items():
+            if not isinstance(key, str) or not _text_ok(key):
+                return f"{path}: keys are printable ASCII text"
+            problem = _plain_problem(item, f"{path}.{key}", depth + 1)
+            if problem:
+                return problem
+        return ""
+    return f"{path}: JSON values only"
 
 
 @dataclass(frozen=True)

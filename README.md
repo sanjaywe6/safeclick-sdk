@@ -21,6 +21,12 @@ pip install safeclick-sdk
 | `safeclick_sdk.schema` | The result-schema subset a check type declares, and its validator |
 | `safeclick_sdk.version` | `SDK_VERSION` and `is_compatible(">=X.Y.Z,<A.B.C")` |
 | `safeclick_sdk.entry` | `ExtensionEntry`, what an extension exposes under the `safeclick.extensions` entry point |
+| `safeclick_sdk.views` | View blocks (1.2.0): `validate_view`, `ViewProvider`, `ViewContext`; SafeClick draws your screens from this data, you ship no HTML, JS or CSS |
+| `safeclick_sdk.gallery` | Example view data for every block, and examples that must be refused (shared with SafeClick's own tests) |
+| `safeclick_sdk.storage` | Records your checks keep (1.2.0): `Record`, `StoredRecord`, `RecordSet`, `record_problems`, change detection with `diff` and `changes` |
+| `safeclick_sdk.statement` | Public-audit statement add-ons (1.2.0): `StatementAddon`, `compose` |
+| `safeclick_sdk.findings` | Finding builders for rules (1.2.0) |
+| `safeclick_sdk.helpers` | Shared parsing (1.2.0): `dns`, `mail` (SPF, DMARC), `certificates`, `web` (headers, redirects); no network access |
 
 ```python
 from safeclick_sdk import load_manifest

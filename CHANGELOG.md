@@ -11,7 +11,9 @@ without breaking extensions built for an earlier minor version of the same major
   `dashboard_card` and `extension_page`.
 - The block gallery (`safeclick_sdk.gallery`): example view data for every block and examples that must be refused.
 - Storage (`safeclick_sdk.storage`): manifest `storage` kinds (version, schema, size cap); `Check.parse()` may return
-  `Record`s; views read `StoredRecord`s through a `RecordSet`; change detection with `diff` and `changes`.
+  `Record`s; views read `StoredRecord`s through a `RecordSet`; change detection with `diff` and `changes`. A record's
+  payload is plain JSON (objects, lists, strings, whole numbers within ±2^53, booleans, null), at most 8 levels deep,
+  with printable ASCII keys and strings of at most 2,048 characters.
 - Modules: manifest `modules`, parts of an extension an organisation can switch off.
 - Public-audit statement add-ons: manifest `statement_addon`; `compose` builds the composite statement.
 - `ExtensionEntry.app_config` is optional: an extension built on this SDK is not a Django app.
