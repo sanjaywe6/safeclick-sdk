@@ -1,0 +1,23 @@
+"""Finding rules: they propose findings from the current observations; SafeClick creates and resolves them."""
+
+from safeclick_sdk import FindingRule
+from safeclick_sdk.findings import finding
+
+
+class NoMailServersRule(FindingRule):
+    def evaluate(self, evidence, context):
+        mx = next((o for o in evidence if o.key == "mail:mx"), None)
+        if mx is None or mx.data.get("servers"):
+            return []
+        return [
+            finding(
+                "The domain has no mail servers",
+                f"No MX records were found for {context.asset.identifier}, so it can't receive email. If the domain "
+                "should receive email, add MX records at your DNS provider; if it shouldn't, publish a null MX "
+                "record (RFC 7505) so senders know.",
+                severity="LOW",
+                category="DNS",
+                dedupe_key="no-mx",
+                evidence="mail:mx",
+            )
+        ]

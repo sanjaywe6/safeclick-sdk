@@ -4,8 +4,8 @@ build-backend = "flit_core.buildapi"
 
 [project]
 name = "safeclick-sdk"
-version = "1.2.0"
-description = "The versioned contract for building SafeClick extensions: manifest, checks, finding rules and adapters."
+version = "1.3.0"
+description = "The versioned contract for building SafeClick extensions, and the safeclick-ext dev kit."
 readme = "README.md"
 requires-python = ">=3.11"
 license = "Apache-2.0"
@@ -16,6 +16,13 @@ classifiers = [
     "Operating System :: OS Independent",
     "Typing :: Typed",
 ]
+
+[project.optional-dependencies]
+# The dev kit's signing tools (`safeclick-ext sign` and `keygen`). SafeClick never installs or imports this extra.
+dev = ["cryptography>=42"]
+
+[project.scripts]
+safeclick-ext = "safeclick_sdk.devkit.cli:main"
 
 [tool.flit.module]
 name = "safeclick_sdk"

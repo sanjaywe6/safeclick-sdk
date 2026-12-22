@@ -1,0 +1,12 @@
+{
+  "format": "safeclick-fixtures/1",
+  "description": "A domain with two mail servers.",
+  "asset": {"asset_type": "DOMAIN", "identifier": "example.com", "verified": true},
+  "responses": [
+    {
+      "operation": {"kind": "DNS_QUERY", "target_host": "example.com", "port": null, "path": null, "params": {"record_type": "MX"}},
+      "result_code": "ok",
+      "data": {"name": "example.com", "type": "MX", "status": "present", "records": ["10 mx1.example.com", "20 mx2.example.com"]}
+    }
+  ]
+}

@@ -1,0 +1,12 @@
+{
+  "format": "safeclick-fixtures/1",
+  "description": "The same domain after its MX records were removed: the rule raises a finding.",
+  "asset": {"asset_type": "DOMAIN", "identifier": "example.com", "verified": true},
+  "responses": [
+    {
+      "operation": {"kind": "DNS_QUERY", "target_host": "example.com", "port": null, "path": null, "params": {"record_type": "MX"}},
+      "result_code": "no_records",
+      "data": {"name": "example.com", "type": "MX", "status": "no_records", "records": []}
+    }
+  ]
+}

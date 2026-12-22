@@ -70,16 +70,24 @@ class AdapterOutputTests(unittest.TestCase):
 
 class IndependenceTests(unittest.TestCase):
     def test_sdk_imports_without_django_cryptography_or_network_modules(self):
-        """Every runtime module (the whole package) loads with the standard library only: no Django, no
-        cryptography, nothing that opens connections. SafeClick imports these modules in its own processes."""
+        """Every runtime module (the whole package except the dev kit, which SafeClick never imports) loads with the
+        standard library only: no Django, no cryptography, nothing that opens connections. SafeClick imports these
+        modules in its own processes."""
         src = Path(__file__).resolve().parents[1] / "src"
         probe = (
             "import sys, importlib, pkgutil; sys.path.insert(0, sys.argv[1]); import safeclick_sdk; "
-            "names = [m.name for m in pkgutil.walk_packages(safeclick_sdk.__path__, 'safeclick_sdk.')]; [importlib.import_module(n) for n in names]; assert 'safeclick_sdk.helpers.web' in names, names; "
+            "names = []\n"
+            "def walk(path, prefix):\n"
+            "    for m in pkgutil.iter_modules(path, prefix):\n"
+            "        if m.name == 'safeclick_sdk.devkit': continue\n"
+            "        names.append(m.name); module = importlib.import_module(m.name)\n"
+            "        if m.ispkg: walk(module.__path__, m.name + '.')\n"
+            "walk(safeclick_sdk.__path__, 'safeclick_sdk.')\n"
+            "assert 'safeclick_sdk.helpers.web' in names, names; "
             "bad = sorted(m for m in sys.modules if m.split('.')[0] in "
             "{'django','rest_framework','cryptography','socket','ssl','http','subprocess','asyncio','requests'} "
             "or m == 'urllib.request'); "  # urllib.parse is pure parsing (pathlib imports it)
-            "print(bad)"
+            "assert not any(m.startswith('safeclick_sdk.devkit') for m in sys.modules); print(bad)"
         )
         completed = subprocess.run([sys.executable, "-I", "-c", probe, str(src)], capture_output=True, text=True, timeout=60)
         self.assertEqual((completed.returncode, completed.stdout.strip()), (0, "[]"), completed.stderr[-500:])

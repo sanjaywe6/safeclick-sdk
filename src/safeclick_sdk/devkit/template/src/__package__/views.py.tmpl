@@ -1,0 +1,34 @@
+"""The asset tab: the current mail servers and how they changed (view blocks only; SafeClick draws them)."""
+
+from safeclick_sdk import ViewProvider
+from safeclick_sdk.storage import changes
+
+STATUS_TEXT = {"present": "Found", "no_records": "None", "nxdomain": "Domain not found"}
+
+
+class MailServersView(ViewProvider):
+    def render(self, context):
+        latest = context.records.latest("mail_servers")
+        if latest is None:
+            return {"schema_version": 1, "blocks": [
+                {"type": "empty_state", "title": "No results yet", "detail": "The mail-server check hasn't run for this asset."},
+            ]}
+        servers = list(latest.payload["servers"])
+        blocks = [
+            {"type": "summary_cards", "cards": [
+                {"title": "Mail servers", "value": str(len(servers)), "status": "good" if servers else "warning"},
+                {"title": "Lookup", "value": STATUS_TEXT.get(latest.payload["status"], "Unknown"), "status": "info"},
+            ]},
+            {"type": "table", "title": "Current mail servers",
+             "columns": [{"key": "preference", "label": "Preference"}, {"key": "host", "label": "Server"}],
+             "rows": [{"cells": {"preference": str(s["preference"]), "host": s["host"]}} for s in servers]},
+        ]
+        history = changes(context.records.query("mail_servers"))
+        entries = [
+            {"title": "Mail servers changed" if index else "First seen", "at": record.observed_at,
+             "detail": f"{len(diffs)} change(s)"}
+            for index, (record, diffs) in enumerate(history)
+        ]
+        if entries:
+            blocks.append({"type": "timeline", "title": "History", "entries": list(reversed(entries))[:20]})
+        return {"schema_version": 1, "blocks": blocks}

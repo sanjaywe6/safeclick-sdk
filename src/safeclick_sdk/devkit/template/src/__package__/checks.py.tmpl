@@ -1,0 +1,24 @@
+"""The MX check: plan one DNS question, parse the answer into an observation and a stored record."""
+
+from safeclick_sdk import Check, Observation, OperationRequest, Record
+from safeclick_sdk.helpers.dns import DnsValueError, parse_mx
+
+
+class MailServersCheck(Check):
+    def plan(self, target, context):
+        return [OperationRequest(kind="DNS_QUERY", target_host=target.identifier, params={"record_type": "MX"})]
+
+    def parse(self, request, validated_result, context):
+        servers = []
+        for value in validated_result["records"]:
+            try:
+                mx = parse_mx(value)
+            except DnsValueError:
+                continue
+            servers.append({"preference": mx.preference, "host": mx.exchange})
+        servers.sort(key=lambda s: (s["preference"], s["host"]))
+        status = validated_result["status"]
+        return [
+            Observation(key="mail:mx", data={"status": status, "servers": servers}),
+            Record(kind="mail_servers", payload={"status": status, "servers": servers}),
+        ]

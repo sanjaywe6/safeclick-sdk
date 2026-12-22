@@ -1,0 +1,93 @@
+{
+  "id": "{{id}}",
+  "name": "{{name}}",
+  "version": "0.1.0",
+  "sdk": "{{sdk_range}}",
+  "summary": "Shows a domain's mail servers and warns when it has none.",
+  "description": "Looks up the domain's MX records, keeps their history and raises a finding when the domain can't receive email.",
+  "publisher": "{{publisher}}",
+  "category": "EMAIL_SECURITY",
+  "icon": "mail",
+  "asset_types": ["DOMAIN", "SUBDOMAIN"],
+  "verification": "NONE",
+  "authorisation": ["TESTING_AUTHORISATION"],
+  "tier": "free",
+  "check_types": [
+    {
+      "key": "MX",
+      "name": "Mail servers",
+      "assessment_class": "PUBLIC_PASSIVE",
+      "operations": ["DNS_QUERY"],
+      "adapter": "{{package}}.adapter",
+      "check": "{{package}}.checks:MailServersCheck",
+      "result_schema": {
+        "type": "object",
+        "required": ["name", "type", "status", "records"],
+        "additionalProperties": false,
+        "properties": {
+          "name": {"type": "string", "maxLength": 253},
+          "type": {"type": "string", "enum": ["MX"]},
+          "status": {"type": "string", "enum": ["present", "no_records", "nxdomain"]},
+          "records": {"type": "array", "maxItems": 50, "items": {"type": "string", "maxLength": 300}}
+        }
+      }
+    }
+  ],
+  "run_order": ["MX"],
+  "finding_rules": [
+    {
+      "key": "NO_MAIL_SERVERS",
+      "check_type": "MX",
+      "category": "DNS",
+      "default_severity": "LOW",
+      "rule": "{{package}}.rules:NoMailServersRule"
+    }
+  ],
+  "storage": [
+    {
+      "kind": "mail_servers",
+      "version": 1,
+      "max_bytes": 8192,
+      "schema": {
+        "type": "object",
+        "required": ["status", "servers"],
+        "additionalProperties": false,
+        "properties": {
+          "status": {"type": "string", "enum": ["present", "no_records", "nxdomain"]},
+          "servers": {
+            "type": "array",
+            "maxItems": 50,
+            "items": {
+              "type": "object",
+              "required": ["preference", "host"],
+              "additionalProperties": false,
+              "properties": {
+                "preference": {"type": "integer", "minimum": 0, "maximum": 65535},
+                "host": {"type": "string", "maxLength": 253}
+              }
+            }
+          }
+        }
+      }
+    }
+  ],
+  "views": [
+    {
+      "key": "MAIL_SERVERS",
+      "title": "Mail servers",
+      "placement": "asset_tab",
+      "provider": "{{package}}.views:MailServersView",
+      "reads": ["mail_servers"]
+    }
+  ],
+  "modules": [
+    {
+      "key": "MAIL_SERVERS",
+      "name": "Mail servers",
+      "description": "Looks up the domain's mail servers and keeps their history.",
+      "default": true,
+      "checks": ["MX"],
+      "views": ["MAIL_SERVERS"]
+    }
+  ]
+}

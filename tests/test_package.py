@@ -21,7 +21,9 @@ class PackageTests(unittest.TestCase):
 
     def test_no_runtime_dependencies(self):
         self.assertEqual(self.project["dependencies"], [])
-        self.assertNotIn("optional-dependencies", self.project)  # the dev kit's extra arrives with the dev kit
+        # One extra, for the dev kit's signing tools only; SafeClick installs the SDK without it.
+        self.assertEqual(self.project["optional-dependencies"], {"dev": ["cryptography>=42"]})
+        self.assertEqual(self.project["scripts"], {"safeclick-ext": "safeclick_sdk.devkit.cli:main"})
 
     def test_typed_and_importable_as_safeclick_sdk(self):
         self.assertTrue((ROOT / "src" / "safeclick_sdk" / "py.typed").is_file())

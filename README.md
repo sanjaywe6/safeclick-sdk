@@ -38,6 +38,47 @@ print(manifest.id, manifest.version)
 The rules every extension follows: checks and rules are pure (no I/O); network work is requested as operations and
 performed by SafeClick; an extension never depends on another extension; shared parsing belongs in this SDK.
 
+## The dev kit: `safeclick-ext` (1.3.0)
+
+A command-line tool for building an extension without a SafeClick server, a database or the network. It is for
+development only: SafeClick never imports it (`safeclick_sdk.devkit`), and nothing from it ships in an extension.
+
+```
+pip install "safeclick-sdk[dev]"     # the [dev] extra adds `cryptography`, needed only by sign and keygen
+```
+
+| Command | What it does |
+|---|---|
+| `safeclick-ext new <name>` | Creates a working extension from the template inside the SDK: manifest, check, rule, storage kind, view, module, adapter, fixtures and tests |
+| `safeclick-ext run` | A pretend SafeClick: runs your checks against the **fixture responses** in `fixtures/*.json` (DNS, TLS, certificates, HTTP), with SafeClick's limits (the operation kinds your manifest declares, operations on the asset's own host only, at most 20 operations, 1 s for `plan`, `parse` and a view, result and record sizes), then stores records, runs the rules and renders the views as SafeClick does. Fixtures run in name order as successive runs, so you see findings open, stay open and resolve. `--adapter` answers from your simulated adapter instead |
+| `safeclick-ext record` | **Development only.** Saves real answers from **a domain you own** as a fixture (`--own-domain` confirms it, `--resolver` names the DNS resolver). Plain standard-library lookups; private and local addresses are refused; nothing follows redirects |
+| `safeclick-ext preview` | Draws your views with SafeClick's look (light and dark) on `http://127.0.0.1:8765/`, from the same pretend run; `/gallery` shows every block. Localhost only, standard-library `http.server`, no scripts |
+| `safeclick-ext check` | The compatibility check: package layout, manifest, SDK range, operation kinds, no dependency on another extension, module declarations, statement add-on format, imports (checks, rules and views must be pure; the adapter uses the standard library only), fixtures and the wheel the console installer would receive. What passes here passes the console installer's checks. `--release dist` checks a built release instead |
+| `safeclick-ext build` | Builds the release in the console's format: the wheel (reproducible), `safeclick.json`, `release.json` (version, tag, branch, commit, wheel name and SHA-256) and `SHA256SUMS`. Runs `check` first and needs a clean, committed tree |
+| `safeclick-ext sign` | Signs `release.json` with Ed25519 (`release.json.sig`), from `--key-file` or, in CI, `--key-env` |
+| `safeclick-ext keygen --out <file>` | Makes a signing key pair: prints only the public key (paste it into SafeClick's console as a trusted key), writes the private key to a new file. Put that file's contents into the repository secret `SAFECLICK_RELEASE_SIGNING_KEY`, then delete the file |
+
+A fixture file:
+
+```json
+{
+  "format": "safeclick-fixtures/1",
+  "description": "Two mail servers",
+  "asset": {"asset_type": "DOMAIN", "identifier": "example.com", "verified": true},
+  "responses": [
+    {"operation": {"kind": "DNS_QUERY", "target_host": "example.com", "port": null, "path": null,
+                   "params": {"record_type": "MX"}},
+     "result_code": "ok", "data": {"...": "what the adapter returns"}}
+  ]
+}
+```
+
+A response matches a planned operation exactly (kind, host, port, path and parameters).
+
+What the dev kit can't reproduce: anything that depends on the server (a name already in use there, a version older
+than the installed one, the catalogue, staff verification), real executor isolation, and the Inter font (the preview
+uses the system font).
+
 ## Versions
 
 `SDK_VERSION` is the contract version. An extension declares the range it supports in its manifest
@@ -52,6 +93,7 @@ python -m unittest discover -s tests -t .
 ```
 
 The package has no runtime dependencies and must stay that way: SafeClick imports it in its own processes.
+The dev kit's optional `cryptography` (the `dev` extra) is imported only inside `safeclick_sdk.devkit.signing`.
 
 ## Origin
 

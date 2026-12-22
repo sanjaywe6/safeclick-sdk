@@ -1,0 +1,37 @@
+"""Runs the fixtures through the dev kit's pretend SafeClick (no server, no network)."""
+
+import unittest
+from pathlib import Path
+
+from safeclick_sdk.devkit.pretend import run_project
+from safeclick_sdk.devkit.project import find_project, load_fixture
+
+ROOT = Path(__file__).resolve().parent.parent
+
+
+class ExtensionTests(unittest.TestCase):
+    def setUp(self):
+        self.project = find_project(ROOT)
+
+    def run_fixtures(self, *names, use_adapter=False):
+        fixtures = [load_fixture(ROOT / "fixtures" / f"{name}.json") for name in names]
+        return run_project(self.project, fixtures, use_adapter=use_adapter)
+
+    def test_a_domain_with_mail_servers_has_no_finding(self):
+        report = self.run_fixtures("healthy")
+        self.assertEqual(report.problems, [])
+        self.assertEqual([f.status for f in report.findings], [])
+        self.assertEqual(report.views[0].data["blocks"][0]["cards"][0]["value"], "2")
+
+    def test_losing_the_mail_servers_opens_a_finding_and_records_the_change(self):
+        report = self.run_fixtures("healthy", "no_mail")
+        self.assertEqual(report.problems, [])
+        self.assertEqual([(f.id.split("#")[1], f.status) for f in report.findings], [("no-mx", "open")])
+        self.assertEqual(len(report.records), 2)
+
+    def test_the_simulated_adapter_passes_safeclicks_checks(self):
+        self.assertEqual(self.run_fixtures("healthy", use_adapter=True).problems, [])
+
+
+if __name__ == "__main__":
+    unittest.main()

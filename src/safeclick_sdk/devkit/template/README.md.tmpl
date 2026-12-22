@@ -1,0 +1,13 @@
+# {{name}}
+
+A SafeClick extension built on `safeclick-sdk`.
+
+```
+pip install -e ".[dev]"
+safeclick-ext check            # what SafeClick's installer and loader will check
+safeclick-ext run              # the checks, rules, storage and views against fixtures/
+safeclick-ext preview          # the views with SafeClick's look, on http://127.0.0.1:8765
+python -m unittest discover -s tests
+```
+
+Releases: `safeclick-ext build`, then `safeclick-ext sign` with the release key (see the SDK's developer guide).

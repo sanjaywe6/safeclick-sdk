@@ -3,6 +3,24 @@
 All notable changes to `safeclick-sdk`. Versions follow semantic versioning: a new minor version adds to the contract
 without breaking extensions built for an earlier minor version of the same major version.
 
+## 1.3.0 (unreleased)
+
+- The dev kit, `safeclick_sdk.devkit`, and its command `safeclick-ext` (also `python -m safeclick_sdk.devkit`).
+  Development only: SafeClick never imports it and the rest of the SDK doesn't either.
+  - `new`: a working extension project from the template kept in the SDK.
+  - `run`: a pretend SafeClick. It runs checks, rules, storage and views against fixture files, with SafeClick's
+    limits and refusal outcomes. No database, server or network.
+  - `record` (dev only): saves real DNS, TLS and HTTPS answers from the developer's own domain as a fixture, using
+    standard-library lookups.
+  - `preview`: draws the views with SafeClick's look (light and dark, static CSS) on a page served on 127.0.0.1.
+  - `check`: the compatibility check. It runs SafeClick's installer checks on a wheel built in memory, with the same
+    refusal codes, plus layout, code and import rules.
+  - `build`: the wheel, `safeclick.json`, `release.json` (safeclick-release/1) and `SHA256SUMS`.
+  - `sign` and `keygen`: Ed25519 release signing.
+- New `dev` extra: `cryptography`, used only by `safeclick-ext sign` and `keygen` (`pip install "safeclick-sdk[dev]"`).
+  The runtime SDK still has no dependencies.
+- The contract (manifest, checks, rules, adapters, views, storage) is unchanged from 1.2.0.
+
 ## 1.2.0 (unreleased)
 
 - View blocks (`safeclick_sdk.views`): view data made of eight block types (summary cards, key-value list, table,

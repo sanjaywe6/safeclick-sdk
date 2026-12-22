@@ -1,0 +1,13 @@
+# The extension's project file. `safeclick-ext build` makes the release wheel; it reads name, version and license here
+# (keep the version equal to safeclick.json's). The SDK is a development dependency only: SafeClick provides it at
+# run time, and a release declares no dependencies.
+[project]
+name = "{{dist}}"
+version = "0.1.0"
+description = "{{name}}: a SafeClick extension."
+requires-python = ">=3.11"
+license = "Apache-2.0"
+dependencies = []
+
+[project.optional-dependencies]
+dev = ["safeclick-sdk[dev]{{sdk_pin}}"]
