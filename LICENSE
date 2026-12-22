@@ -1,0 +1,6 @@
+Licence: to be confirmed by the owner.
+
+Proposed licence: Apache License, Version 2.0 (SPDX identifier: Apache-2.0).
+pyproject.toml already declares "Apache-2.0". When the owner confirms it, this file is replaced with the full,
+unmodified licence text from https://www.apache.org/licenses/LICENSE-2.0.txt before the first public release.
+If another licence is chosen, this file and the "license" field in pyproject.toml change together.

@@ -1,0 +1,24 @@
+[build-system]
+requires = ["flit_core >=3.12,<5"]
+build-backend = "flit_core.buildapi"
+
+[project]
+name = "safeclick-sdk"
+version = "1.1.0"
+description = "The versioned contract for building SafeClick extensions: manifest, checks, finding rules and adapters."
+readme = "README.md"
+requires-python = ">=3.11"
+license = "Apache-2.0"
+license-files = ["LICENSE"]
+dependencies = []
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "Operating System :: OS Independent",
+    "Typing :: Typed",
+]
+
+[tool.flit.module]
+name = "safeclick_sdk"
+
+[tool.flit.sdist]
+include = ["tests/", "CHANGELOG.md"]

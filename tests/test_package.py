@@ -1,0 +1,33 @@
+"""Package metadata: one version everywhere, typed, no runtime dependencies."""
+
+import tomllib
+import unittest
+from pathlib import Path
+
+import safeclick_sdk
+from safeclick_sdk import SDK_VERSION
+
+ROOT = Path(__file__).resolve().parent.parent
+
+
+class PackageTests(unittest.TestCase):
+    def setUp(self):
+        self.project = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))["project"]
+
+    def test_one_version_everywhere(self):
+        self.assertEqual(self.project["version"], SDK_VERSION)
+        self.assertEqual(safeclick_sdk.__version__, SDK_VERSION)
+        self.assertIn(f"## {SDK_VERSION}", (ROOT / "CHANGELOG.md").read_text(encoding="utf-8"))
+
+    def test_no_runtime_dependencies(self):
+        self.assertEqual(self.project["dependencies"], [])
+        self.assertNotIn("optional-dependencies", self.project)  # the dev kit's extra arrives with the dev kit
+
+    def test_typed_and_importable_as_safeclick_sdk(self):
+        self.assertTrue((ROOT / "src" / "safeclick_sdk" / "py.typed").is_file())
+        self.assertEqual(self.project["name"], "safeclick-sdk")
+
+    def test_everything_exported_exists(self):
+        for name in safeclick_sdk.__all__:
+            with self.subTest(name=name):
+                self.assertTrue(hasattr(safeclick_sdk, name))
