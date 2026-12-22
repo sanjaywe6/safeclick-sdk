@@ -25,6 +25,8 @@ FORBIDDEN = {
     "private key": re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY-----"),
 }
 ALLOWED_HOSTS = {"health-check.invalid"}
+# The only addresses allowed in commit metadata: the publisher's GitHub no-reply address and co-author trailers.
+COMMIT_EMAILS = {"81402506+sanjaywe6@users.noreply.github.com", "noreply@anthropic.com"}
 
 
 def repository_files():
@@ -36,7 +38,37 @@ def repository_files():
         return [p for p in ROOT.rglob("*") if p.is_file() and not SKIP_DIRS & set(p.relative_to(ROOT).parts)]
 
 
+def git(*args):
+    return subprocess.run(["git", *args], cwd=ROOT, capture_output=True, check=True, timeout=30).stdout.decode("utf-8")
+
+
+def inside_a_git_checkout():
+    try:
+        return git("rev-parse", "--show-toplevel").strip() and (ROOT / ".git").exists()
+    except (OSError, subprocess.SubprocessError):
+        return False
+
+
 class PublicHygieneTests(unittest.TestCase):
+    def test_commit_authors_committers_and_messages_carry_only_public_addresses(self):
+        if not inside_a_git_checkout():
+            self.skipTest("not a git checkout (for example an unpacked sdist)")
+        problems = []
+        log = git("log", "--all", "--format=%H%x00%an <%ae>%x00%cn <%ce>%x00%B%x01")
+        for record in filter(str.strip, log.split("\x01")):
+            commit, author, committer, message = record.strip().split("\x00", 3)
+            for role, value in (("author", author), ("committer", committer), ("message", message)):
+                for match in EMAIL.finditer(value):
+                    if match.group(0).lower() not in COMMIT_EMAILS and not EXAMPLE_DOMAINS.search(match.group(0)):
+                        problems.append(f"{commit[:9]}: {role} e-mail address")
+                if role == "message":
+                    for label, pattern in FORBIDDEN.items():
+                        if pattern.search(value):
+                            problems.append(f"{commit[:9]}: {label} in the message")
+        self.assertEqual(problems, [])
+        configured = git("config", "--local", "--get", "user.email").strip()
+        self.assertIn(configured, COMMIT_EMAILS, "the repository's own user.email must be the public no-reply address")
+
     def test_nothing_private_in_any_text_file(self):
         problems = []
         for path in repository_files():

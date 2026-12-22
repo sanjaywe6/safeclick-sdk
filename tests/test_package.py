@@ -31,3 +31,12 @@ class PackageTests(unittest.TestCase):
         for name in safeclick_sdk.__all__:
             with self.subTest(name=name):
                 self.assertTrue(hasattr(safeclick_sdk, name))
+
+    def test_licensed_under_the_full_apache_2_0_text(self):
+        self.assertEqual(self.project["license"], "Apache-2.0")
+        self.assertEqual(self.project["license-files"], ["LICENSE"])
+        text = (ROOT / "LICENSE").read_text(encoding="utf-8")
+        self.assertEqual(text.split()[:4], ["Apache", "License", "Version", "2.0,"])
+        for clause in ("1. Definitions.", "2. Grant of Copyright License.", "3. Grant of Patent License.",
+                       "9. Accepting Warranty or Additional Liability.", "END OF TERMS AND CONDITIONS"):
+            self.assertIn(clause, text)

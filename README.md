@@ -54,4 +54,4 @@ contract 1.0.0), without its earlier history.
 
 ## Licence
 
-Proposed: Apache-2.0, to be confirmed (see `LICENSE`).
+Apache License 2.0 (`LICENSE`, SPDX `Apache-2.0`).
