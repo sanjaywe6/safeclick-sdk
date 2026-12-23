@@ -82,6 +82,25 @@ def scanned(path: str) -> bool:
     return suffix in TEXT_SUFFIXES and name != "test_public_hygiene.py"
 
 
+def commit_metadata_problems(repo: Path) -> list[str]:
+    """Every commit's author, committer and message (all refs of `repo`): only the public addresses, nothing private.
+    It reads the history only, so it gives the same answer in a fresh clone, whatever that clone's own git config."""
+    log = subprocess.run(["git", "log", "--all", "--format=%H%x00%an <%ae>%x00%cn <%ce>%x00%B%x01"], cwd=repo,
+                         capture_output=True, check=True, timeout=60).stdout.decode("utf-8")
+    problems = []
+    for record in filter(str.strip, log.split("\x01")):
+        commit, author, committer, message = record.strip().split("\x00", 3)
+        for role, value in (("author", author), ("committer", committer), ("message", message)):
+            for match in EMAIL.finditer(value):
+                if match.group(0).lower() not in COMMIT_EMAILS and not EXAMPLE_DOMAINS.search(match.group(0)):
+                    problems.append(f"{commit[:9]}: {role} e-mail address")
+            if role == "message":
+                for label, pattern in FORBIDDEN.items():
+                    if pattern.search(value):
+                        problems.append(f"{commit[:9]}: {label} in the message")
+    return problems
+
+
 def history_problems(repo: Path) -> tuple[list[str], int]:
     """Problems in every text blob reachable from any ref of `repo`, and how many blobs were scanned."""
     def run(*args, data=None):
@@ -108,23 +127,11 @@ def history_problems(repo: Path) -> tuple[list[str], int]:
 
 class PublicHygieneTests(unittest.TestCase):
     def test_commit_authors_committers_and_messages_carry_only_public_addresses(self):
+        # The history is what is published, so the check is on it alone. A clone's own git config is not checked: a
+        # fresh clone has none, and a wrong one shows up here as soon as it makes a commit.
         if not inside_a_git_checkout():
             self.skipTest("not a git checkout (for example an unpacked sdist)")
-        problems = []
-        log = git("log", "--all", "--format=%H%x00%an <%ae>%x00%cn <%ce>%x00%B%x01")
-        for record in filter(str.strip, log.split("\x01")):
-            commit, author, committer, message = record.strip().split("\x00", 3)
-            for role, value in (("author", author), ("committer", committer), ("message", message)):
-                for match in EMAIL.finditer(value):
-                    if match.group(0).lower() not in COMMIT_EMAILS and not EXAMPLE_DOMAINS.search(match.group(0)):
-                        problems.append(f"{commit[:9]}: {role} e-mail address")
-                if role == "message":
-                    for label, pattern in FORBIDDEN.items():
-                        if pattern.search(value):
-                            problems.append(f"{commit[:9]}: {label} in the message")
-        self.assertEqual(problems, [])
-        configured = git("config", "--local", "--get", "user.email").strip()
-        self.assertIn(configured, COMMIT_EMAILS, "the repository's own user.email must be the public no-reply address")
+        self.assertEqual(commit_metadata_problems(ROOT), [])
 
     def test_nothing_private_in_any_text_file(self):
         problems = []
@@ -165,6 +172,28 @@ class PublicHygieneTests(unittest.TestCase):
         self.assertEqual(scanned_blobs, 2)
         self.assertEqual(len(problems), 1)
         self.assertTrue(problems[0].endswith(":notes.md:1: e-mail address"), problems)
+
+    def test_the_commit_check_reads_the_history_not_the_local_config(self):
+        import shutil
+        import tempfile
+
+        repo = Path(tempfile.mkdtemp(prefix="sc-hygiene-"))
+        self.addCleanup(shutil.rmtree, repo, True)
+
+        def commit(email, message):
+            subprocess.run(["git", "-c", "user.name=t", "-c", f"user.email={email}", "commit", "-q", "--allow-empty",
+                            "-m", message], cwd=repo, capture_output=True, check=True, timeout=30)
+
+        try:
+            subprocess.run(["git", "init", "-q"], cwd=repo, capture_output=True, check=True, timeout=30)
+        except (OSError, subprocess.SubprocessError):
+            self.skipTest("git is not available")
+        commit(sorted(COMMIT_EMAILS)[0], "public")  # no user.email in the repository's own config at any point
+        self.assertEqual(commit_metadata_problems(repo), [])
+        commit("someone" + "@" + "mail.co", "private author")
+        problems = commit_metadata_problems(repo)
+        self.assertEqual(len(problems), 2, problems)  # author and committer
+        self.assertTrue(all(p.endswith(("author e-mail address", "committer e-mail address")) for p in problems))
 
     def test_the_scanner_finds_what_it_must(self):
         samples = {
