@@ -15,7 +15,7 @@ Only additions: an extension built for 1.3.0 works unchanged (`tests/compat_130`
   `<selector>._domainkey`. Helper `dns_query`.
 - **`WEB_PAGE_FACTS`**: bounded facts about one page of the asset, never the page. Helper `page_facts`.
 - **`WEB_EXPOSURE_CHECK`**: one item of SafeClick's fixed list, never a path or the file's content. Helper
-  `exposure_check`, list `EXPOSURE_ITEMS`.
+  `exposure_check`, list `EXPOSURE_ITEMS`. Not run live yet (`LIVE_REFUSED_KINDS`).
 - **Known-flaws data.** Manifest `reference_products`; `CheckContext.reference` (`safeclick_sdk.reference`). A missing
   or old set answers `not_assessed`.
 - **Check status.** `ViewContext.checks`, `check_status()`, `assets`, `simulated`; `CheckContext.now` for rules.

@@ -26,6 +26,7 @@ from .manifest import (
 from .operations import (
     EXPOSURE_ITEMS,
     LIVE_KINDS,
+    LIVE_REFUSED_KINDS,
     OPERATION_KINDS,
     OperationError,
     OperationRequest,
@@ -67,6 +68,6 @@ __all__ = [
     "Record", "RecordSet", "StatementAddon", "StorageError", "StorageKind", "StoredRecord", "ViewContext", "ViewError",
     "ViewProvider", "ViewSpec", "changes", "compose", "diff", "record_problems", "validate_view", "view_problems",
     # 1.4.0
-    "EXPOSURE_ITEMS", "LIVE_KINDS", "PAGE_ICONS", "RESULT_SHAPES", "AssetInfo", "CheckStatus", "FlawLookup", "KnownFlaw",
+    "EXPOSURE_ITEMS", "LIVE_KINDS", "LIVE_REFUSED_KINDS", "PAGE_ICONS", "RESULT_SHAPES", "AssetInfo", "CheckStatus", "FlawLookup", "KnownFlaw",
     "ReferenceData", "dns_query", "exposure_check", "page_facts", "result_shape",
 ]

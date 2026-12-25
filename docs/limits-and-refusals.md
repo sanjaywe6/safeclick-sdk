@@ -25,7 +25,7 @@ This page lists what SafeClick checks, what it refuses, and why. The dev kit (`s
 | Manifest | 64 KiB. Up to 20 check types, 50 finding rules, 20 storage kinds, 20 views, 10 modules and 20 asset types |
 | Operation kinds per check type | 1-8 |
 | `plan` | 1 second; at most 20 requests; each request at most 2048 bytes as compact JSON |
-| `WEB_PAGE_FACTS`, `WEB_EXPOSURE_CHECK` | At most 5 requests of each per run |
+| `WEB_PAGE_FACTS`, `WEB_EXPOSURE_CHECK` | At most 5 requests of each per run. `WEB_EXPOSURE_CHECK` isn't run live yet |
 | Request `params` | 16 entries; strings of at most 255 characters, 32-bit integers, booleans and `null` |
 | Adapter result | 65536 bytes as compact JSON; result code `ok`, `no_records`, `timeout` or `executor_rejected` |
 | Result schema | 8 levels, 200 nodes; strings of at most 4096 characters; arrays of at most 500 items; enums of at most 50 values |
@@ -54,6 +54,7 @@ A run is one check type on one asset. These are the outcomes you may see in Safe
 | `asset_not_verified` | The asset's ownership isn't verified; extension checks need a verified asset | The organisation verifies the asset |
 | `extension_module_off` | The check type's module is switched off for the organisation (shown as `module_off` by `run`) | Expected. The check runs again once the module is on |
 | `extension_check_not_live` *(`run --live` only)* | The check type doesn't declare `"live": true` | Expected, or [opt in](checks-and-operations.md#live-mode) |
+| `live_kind_refused` *(`run --live` only)* | SafeClick doesn't run this kind live yet (`LIVE_REFUSED_KINDS`) | Expected: test the adapter with `check`, and the check without `--live` |
 | `asset_type_not_covered` *(`run` only)* | The fixture's asset type isn't in your manifest's `asset_types`. SafeClick doesn't schedule the check for such an asset at all | Expected; the check doesn't apply |
 
 A job is `completed` when no operation failed, `partially_completed` when some did and `failed` when all did. Records

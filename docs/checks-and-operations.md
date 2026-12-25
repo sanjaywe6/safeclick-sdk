@@ -140,6 +140,8 @@ hostile text, and treat a pattern count as a hint, not a verdict. `complete: fal
 ### Exposed files
 
 `exposure_check(host, item)` asks for one item of SafeClick's list. At most 5 per run, and SafeClick spaces them out.
+SafeClick doesn't run this kind live yet (`LIVE_REFUSED_KINDS`): results stay simulated, and `run --live` skips such a check.
+You can declare `"live": true` already; `check` tests the adapter for it.
 
 | Item | What it looks for |
 |---|---|

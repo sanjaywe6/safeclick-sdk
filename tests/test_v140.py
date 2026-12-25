@@ -419,11 +419,18 @@ class AdvancedExampleTests(unittest.TestCase):
 
     def test_live_mode_gives_the_same_findings_from_net(self):
         simulated, live = self.run_all(), self.run_all(live=True)
-        self.assertEqual([(f.id, f.status) for f in simulated.findings], [(f.id, f.status) for f in live.findings])
+        self.assertEqual([(f.id, f.status) for f in simulated.findings if "EXPOSED_FILE" not in f.id],
+                         [(f.id, f.status) for f in live.findings])
         self.assertEqual({o.source for s in live.scenarios for c in s.checks for o in c.operations}, {"net"})
         texts = lambda report: json.dumps([v.data for v in report.views])  # noqa: E731
         self.assertIn("simulated", texts(simulated))
         self.assertNotIn("simulated", texts(live))
+
+    def test_live_mode_refuses_the_kinds_safeclick_refuses(self):
+        live = self.run_all(live=True)
+        runs = {(c.check_type, c.status, c.outcome) for s in live.scenarios for c in s.checks if c.check_type == "EXPOSURE"}
+        self.assertEqual(runs, {("EXPOSURE", "skipped", "live_kind_refused")})
+        self.assertFalse([r for r in live.records if r.kind.startswith("exposed_")])
 
     def test_the_preview_shows_the_pages_in_order_with_navigation(self):
         from safeclick_sdk.devkit.preview import views_page

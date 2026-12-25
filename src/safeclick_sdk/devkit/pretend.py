@@ -30,7 +30,8 @@ fixture files (see `project.load_fixture`). Each step mirrors SafeClick's code p
   9. Views render with the stored records of the kinds they `read` (newest first, at most 500; the newest record of
      every kind and asset always first in line) and must pass `view_problems()`.
 
-Live mode (`run --live`, since 1.4.0): only check types that declare `"live": true` run. The adapter gets `net`, whose one
+Live mode (`run --live`, since 1.4.0): only check types that declare `"live": true` run, and not those of
+`operations.LIVE_REFUSED_KINDS`, which SafeClick doesn't run live yet. The adapter gets `net`, whose one
 callable answers with the fixture's response, which must have the documented shape (`safeclick_sdk.shapes`). Nothing
 here opens a connection.
 
@@ -56,7 +57,7 @@ from urllib.parse import urlsplit
 
 from ..checks import AssetSnapshot, Check, CheckContext, CheckLimits, Observation
 from ..manifest import Manifest
-from ..operations import OperationRequest, request_problem, requests_problem
+from ..operations import LIVE_REFUSED_KINDS, OperationRequest, request_problem, requests_problem
 from ..reference import MAX_AGE_DAYS, ReferenceData, reference_for
 from ..rules import FindingRule, ProposedFinding
 from ..schema import validate_value
@@ -502,6 +503,8 @@ class PretendCore:
             return CheckRun(spec.key, "skipped", "asset_type_not_covered")
         if self.live and not spec.live:
             return CheckRun(spec.key, "skipped", "extension_check_not_live")
+        if self.live and set(spec.operations) <= LIVE_REFUSED_KINDS:
+            return CheckRun(spec.key, "skipped", "live_kind_refused")
         host = host_for(asset.asset_type, asset.identifier)
         if not host:
             self.problem(where, f"the pretend Core runs checks on host-named assets only ({', '.join(sorted(HOST_ASSET_TYPES))})")

@@ -34,6 +34,9 @@ OPERATION_KINDS = frozenset(
 LIVE_KINDS = frozenset(
     {"DNS_QUERY", "TLS_HANDSHAKE", "TLS_CERTIFICATE_FETCH", "WEB_PAGE_REQUEST", "WEB_PAGE_FACTS", "WEB_EXPOSURE_CHECK"}
 )
+# Of those, the kinds SafeClick doesn't run live yet, whatever a manifest declares: such a check gives simulated results
+# until SafeClick's owner approves how these requests introduce themselves to a website.
+LIVE_REFUSED_KINDS = frozenset({"WEB_EXPOSURE_CHECK"})
 # The testing technique an organisation's authorisation must permit for each kind. One check type's kinds must all need
 # the same technique; SafeClick refuses a check type that mixes them.
 KIND_TECHNIQUES = MappingProxyType(
