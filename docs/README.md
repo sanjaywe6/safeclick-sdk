@@ -87,6 +87,7 @@ mail-servers/
 6. **Publish.** Only SafeClick's staff publish a release to the catalogue. Organisations then install it, choose the
    assets it covers and switch its modules on or off. Uninstalling keeps the extension's data.
 
-Today SafeClick runs extension checks with your adapter's simulated answers (no live network traffic for
-extensions yet), always under a testing authorisation of a verified asset. Your extension doesn't change when live
-operations arrive: the same plan, the same results, a real executor.
+Today SafeClick runs extension checks with your adapter's simulated answers: live checks are switched off. Every run needs a
+testing authorisation of a verified asset. To be ready for live checks, a check declares `"live": true` and its adapter
+returns what `net` hands it when `net` is given ([Upgrading to 1.4.0](upgrading-to-1.4.md)). A check without `live` keeps
+working and always gives simulated results.
