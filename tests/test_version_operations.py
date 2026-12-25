@@ -22,10 +22,11 @@ class VersionTests(unittest.TestCase):
                 parse_range(bad)
 
     def test_is_compatible(self):
-        self.assertEqual(SDK_VERSION, "1.3.0")
+        self.assertEqual(SDK_VERSION, "1.4.0")
         self.assertTrue(is_compatible(">=1.0.0,<2.0.0"))
         self.assertTrue(is_compatible(">=1.3.0,<2.0.0"))
-        self.assertFalse(is_compatible(">=1.4.0,<2.0.0"))
+        self.assertTrue(is_compatible(">=1.3.0,<2.0.0"))
+        self.assertFalse(is_compatible(">=1.5.0,<2.0.0"))
         self.assertFalse(is_compatible(">=0.1.0,<1.0.0"))
         self.assertFalse(is_compatible("garbage"))
         self.assertTrue(is_compatible(">=1.0.0,<2.0.0", "1.9.9"))
@@ -36,7 +37,7 @@ class OperationRequestTests(unittest.TestCase):
         self.assertEqual(
             OPERATION_KINDS,
             {"DNS_QUERY", "TLS_HANDSHAKE", "TLS_CERTIFICATE_FETCH", "WEB_PAGE_REQUEST", "DNS_DISCOVERY_QUERY",
-             "RDAP_QUERY", "WHOIS_QUERY", "IP_RDAP_QUERY"},
+             "RDAP_QUERY", "WHOIS_QUERY", "IP_RDAP_QUERY", "WEB_PAGE_FACTS", "WEB_EXPOSURE_CHECK"},
         )
 
     def test_valid_request_round_trips_and_is_immutable(self):

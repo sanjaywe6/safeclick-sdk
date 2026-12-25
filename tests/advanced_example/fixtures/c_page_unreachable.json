@@ -1,0 +1,219 @@
+{
+  "format": "safeclick-fixtures/1",
+  "description": "The page timed out and the known-flaws set is old: neither is shown as a pass.",
+  "asset": {
+    "asset_type": "DOMAIN",
+    "identifier": "example.com",
+    "verified": true
+  },
+  "reference": {
+    "version": "example-1",
+    "age_days": 400,
+    "products": [
+      "jquery",
+      "wordpress"
+    ],
+    "flaws": [
+      {
+        "product": "jquery",
+        "affected_from": "1.2",
+        "affected_before": "3.5.0",
+        "fixed_version": "3.5.0",
+        "severity": "MEDIUM",
+        "link_id": "EXAMPLE-2020-0001"
+      }
+    ]
+  },
+  "responses": [
+    {
+      "operation": {
+        "kind": "WEB_PAGE_FACTS",
+        "target_host": "example.com",
+        "port": 443,
+        "path": "/",
+        "params": {}
+      },
+      "result_code": "timeout",
+      "data": {}
+    },
+    {
+      "operation": {
+        "kind": "WEB_EXPOSURE_CHECK",
+        "target_host": "example.com",
+        "port": 443,
+        "path": null,
+        "params": {
+          "item": "backup_archive"
+        }
+      },
+      "result_code": "ok",
+      "data": {
+        "item": "backup_archive",
+        "status": 404,
+        "content_type": "text/html",
+        "size": 512,
+        "signature_matched": false,
+        "exposed": false
+      }
+    },
+    {
+      "operation": {
+        "kind": "WEB_EXPOSURE_CHECK",
+        "target_host": "example.com",
+        "port": 443,
+        "path": null,
+        "params": {
+          "item": "database_dump"
+        }
+      },
+      "result_code": "ok",
+      "data": {
+        "item": "database_dump",
+        "status": 404,
+        "content_type": "text/html",
+        "size": 512,
+        "signature_matched": false,
+        "exposed": false
+      }
+    },
+    {
+      "operation": {
+        "kind": "WEB_EXPOSURE_CHECK",
+        "target_host": "example.com",
+        "port": 443,
+        "path": null,
+        "params": {
+          "item": "directory_listing"
+        }
+      },
+      "result_code": "ok",
+      "data": {
+        "item": "directory_listing",
+        "status": 404,
+        "content_type": "text/html",
+        "size": 512,
+        "signature_matched": false,
+        "exposed": false
+      }
+    },
+    {
+      "operation": {
+        "kind": "WEB_EXPOSURE_CHECK",
+        "target_host": "example.com",
+        "port": 443,
+        "path": null,
+        "params": {
+          "item": "environment_file"
+        }
+      },
+      "result_code": "ok",
+      "data": {
+        "item": "environment_file",
+        "status": 404,
+        "content_type": "text/html",
+        "size": 512,
+        "signature_matched": false,
+        "exposed": false
+      }
+    },
+    {
+      "operation": {
+        "kind": "WEB_EXPOSURE_CHECK",
+        "target_host": "example.com",
+        "port": 443,
+        "path": null,
+        "params": {
+          "item": "git_repository"
+        }
+      },
+      "result_code": "ok",
+      "data": {
+        "item": "git_repository",
+        "status": 404,
+        "content_type": "text/html",
+        "size": 512,
+        "signature_matched": false,
+        "exposed": false
+      }
+    },
+    {
+      "operation": {
+        "kind": "DNS_QUERY",
+        "target_host": "example.com",
+        "port": null,
+        "path": null,
+        "params": {
+          "record_type": "TXT"
+        }
+      },
+      "result_code": "ok",
+      "data": {
+        "name": "example.com",
+        "type": "TXT",
+        "status": "present",
+        "records": [
+          "v=spf1 mx -all"
+        ]
+      }
+    },
+    {
+      "operation": {
+        "kind": "DNS_QUERY",
+        "target_host": "example.com",
+        "port": null,
+        "path": null,
+        "params": {
+          "record_type": "TXT",
+          "name_prefix": "_dmarc"
+        }
+      },
+      "result_code": "ok",
+      "data": {
+        "name": "_dmarc.example.com",
+        "type": "TXT",
+        "status": "present",
+        "records": [
+          "v=DMARC1; p=quarantine"
+        ]
+      }
+    },
+    {
+      "operation": {
+        "kind": "DNS_QUERY",
+        "target_host": "example.com",
+        "port": null,
+        "path": null,
+        "params": {
+          "record_type": "TXT",
+          "name_prefix": "_mta-sts"
+        }
+      },
+      "result_code": "no_records",
+      "data": {
+        "name": "_mta-sts.example.com",
+        "type": "TXT",
+        "status": "nxdomain",
+        "records": []
+      }
+    },
+    {
+      "operation": {
+        "kind": "DNS_QUERY",
+        "target_host": "example.com",
+        "port": null,
+        "path": null,
+        "params": {
+          "record_type": "TXT",
+          "name_prefix": "_smtp._tls"
+        }
+      },
+      "result_code": "no_records",
+      "data": {
+        "name": "_smtp._tls.example.com",
+        "type": "TXT",
+        "status": "nxdomain",
+        "records": []
+      }
+    }
+  ]
+}

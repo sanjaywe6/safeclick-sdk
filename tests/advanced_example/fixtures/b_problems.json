@@ -1,0 +1,304 @@
+{
+  "format": "safeclick-fixtures/1",
+  "description": "Old software, a hidden frame, a form to another site, a public .git folder and no DMARC record.",
+  "asset": {
+    "asset_type": "DOMAIN",
+    "identifier": "example.com",
+    "verified": true
+  },
+  "reference": {
+    "version": "example-1",
+    "age_days": 3,
+    "products": [
+      "jquery",
+      "wordpress"
+    ],
+    "flaws": [
+      {
+        "product": "jquery",
+        "affected_from": "1.2",
+        "affected_before": "3.5.0",
+        "fixed_version": "3.5.0",
+        "severity": "MEDIUM",
+        "link_id": "EXAMPLE-2020-0001"
+      }
+    ]
+  },
+  "schedule": "weekly",
+  "responses": [
+    {
+      "operation": {
+        "kind": "WEB_PAGE_FACTS",
+        "target_host": "example.com",
+        "port": 443,
+        "path": "/",
+        "params": {}
+      },
+      "result_code": "ok",
+      "data": {
+        "schema": 1,
+        "path": "/",
+        "status": 200,
+        "outcome": "page",
+        "content_type": "text/html",
+        "body_bytes": 18231,
+        "complete": true,
+        "title": "Example shop",
+        "language": "en",
+        "generator": "WordPress 6.4.2",
+        "server": "nginx",
+        "security_headers": {
+          "x-frame-options": "DENY"
+        },
+        "cookies": {
+          "count": 2,
+          "secure": 1,
+          "http_only": 1,
+          "same_site": 0
+        },
+        "scripts": [
+          {
+            "host": "example.com",
+            "off_site": false,
+            "https": true,
+            "path_digest": "0123456789abcdef",
+            "integrity": false
+          },
+          {
+            "host": "cdn1.example.net",
+            "off_site": true,
+            "https": true,
+            "path_digest": "aaaaaaaaaaaaaaaa",
+            "integrity": true
+          }
+        ],
+        "scripts_total": 2,
+        "inline_scripts": 1,
+        "inline_script_digests": [
+          "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+        ],
+        "script_patterns": {
+          "code_from_text": 0,
+          "long_encoded_text": 1,
+          "text_from_codes": 2,
+          "script_injection": 0,
+          "hidden_frame": 1,
+          "input_listener": 2,
+          "card_field_words": 0,
+          "miner_words": 1
+        },
+        "event_handlers": 3,
+        "forms": [
+          {
+            "method": "POST",
+            "target": "off_site",
+            "target_host": "forms.example.net",
+            "fields": 4,
+            "password_fields": 1,
+            "card_fields": 0
+          }
+        ],
+        "forms_total": 1,
+        "frames": [
+          {
+            "host": "frame1.example.net",
+            "off_site": true,
+            "hidden": true,
+            "sandboxed": false
+          }
+        ],
+        "frames_total": 1,
+        "hidden_links": {
+          "total": 5,
+          "off_site": 4
+        },
+        "mixed_content": 1,
+        "meta_refresh": false,
+        "technologies": [
+          {
+            "product": "jquery",
+            "version": "3.4.1",
+            "source": "script_name"
+          }
+        ]
+      }
+    },
+    {
+      "operation": {
+        "kind": "WEB_EXPOSURE_CHECK",
+        "target_host": "example.com",
+        "port": 443,
+        "path": null,
+        "params": {
+          "item": "backup_archive"
+        }
+      },
+      "result_code": "ok",
+      "data": {
+        "item": "backup_archive",
+        "status": 404,
+        "content_type": "text/html",
+        "size": 512,
+        "signature_matched": false,
+        "exposed": false
+      }
+    },
+    {
+      "operation": {
+        "kind": "WEB_EXPOSURE_CHECK",
+        "target_host": "example.com",
+        "port": 443,
+        "path": null,
+        "params": {
+          "item": "database_dump"
+        }
+      },
+      "result_code": "ok",
+      "data": {
+        "item": "database_dump",
+        "status": 404,
+        "content_type": "text/html",
+        "size": 512,
+        "signature_matched": false,
+        "exposed": false
+      }
+    },
+    {
+      "operation": {
+        "kind": "WEB_EXPOSURE_CHECK",
+        "target_host": "example.com",
+        "port": 443,
+        "path": null,
+        "params": {
+          "item": "directory_listing"
+        }
+      },
+      "result_code": "ok",
+      "data": {
+        "item": "directory_listing",
+        "status": 404,
+        "content_type": "text/html",
+        "size": 512,
+        "signature_matched": false,
+        "exposed": false
+      }
+    },
+    {
+      "operation": {
+        "kind": "WEB_EXPOSURE_CHECK",
+        "target_host": "example.com",
+        "port": 443,
+        "path": null,
+        "params": {
+          "item": "environment_file"
+        }
+      },
+      "result_code": "ok",
+      "data": {
+        "item": "environment_file",
+        "status": 404,
+        "content_type": "text/html",
+        "size": 512,
+        "signature_matched": false,
+        "exposed": false
+      }
+    },
+    {
+      "operation": {
+        "kind": "WEB_EXPOSURE_CHECK",
+        "target_host": "example.com",
+        "port": 443,
+        "path": null,
+        "params": {
+          "item": "git_repository"
+        }
+      },
+      "result_code": "ok",
+      "data": {
+        "item": "git_repository",
+        "status": 200,
+        "content_type": "text/plain",
+        "size": 23,
+        "signature_matched": true,
+        "exposed": true
+      }
+    },
+    {
+      "operation": {
+        "kind": "DNS_QUERY",
+        "target_host": "example.com",
+        "port": null,
+        "path": null,
+        "params": {
+          "record_type": "TXT"
+        }
+      },
+      "result_code": "ok",
+      "data": {
+        "name": "example.com",
+        "type": "TXT",
+        "status": "present",
+        "records": [
+          "v=spf1 mx ~all"
+        ]
+      }
+    },
+    {
+      "operation": {
+        "kind": "DNS_QUERY",
+        "target_host": "example.com",
+        "port": null,
+        "path": null,
+        "params": {
+          "record_type": "TXT",
+          "name_prefix": "_dmarc"
+        }
+      },
+      "result_code": "no_records",
+      "data": {
+        "name": "_dmarc.example.com",
+        "type": "TXT",
+        "status": "nxdomain",
+        "records": []
+      }
+    },
+    {
+      "operation": {
+        "kind": "DNS_QUERY",
+        "target_host": "example.com",
+        "port": null,
+        "path": null,
+        "params": {
+          "record_type": "TXT",
+          "name_prefix": "_mta-sts"
+        }
+      },
+      "result_code": "no_records",
+      "data": {
+        "name": "_mta-sts.example.com",
+        "type": "TXT",
+        "status": "nxdomain",
+        "records": []
+      }
+    },
+    {
+      "operation": {
+        "kind": "DNS_QUERY",
+        "target_host": "example.com",
+        "port": null,
+        "path": null,
+        "params": {
+          "record_type": "TXT",
+          "name_prefix": "_smtp._tls"
+        }
+      },
+      "result_code": "no_records",
+      "data": {
+        "name": "_smtp._tls.example.com",
+        "type": "TXT",
+        "status": "nxdomain",
+        "records": []
+      }
+    }
+  ]
+}
