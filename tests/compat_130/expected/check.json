@@ -1,0 +1,67 @@
+{
+ "ok": true,
+ "sections": [
+  {
+   "errors": [],
+   "name": "keys",
+   "notes": [],
+   "ok": true,
+   "warnings": []
+  },
+  {
+   "errors": [],
+   "name": "layout",
+   "notes": [
+    "7 files go into the wheel"
+   ],
+   "ok": true,
+   "warnings": []
+  },
+  {
+   "errors": [],
+   "name": "manifest",
+   "notes": [
+    "compat_130 1.0.0: 4 check types, 10 finding rules, 8 views, 5 modules, 6 storage kinds"
+   ],
+   "ok": true,
+   "warnings": []
+  },
+  {
+   "errors": [],
+   "name": "code",
+   "notes": [],
+   "ok": true,
+   "warnings": []
+  },
+  {
+   "errors": [],
+   "name": "imports",
+   "notes": [],
+   "ok": true,
+   "warnings": []
+  },
+  {
+   "errors": [],
+   "name": "fixtures",
+   "notes": [
+    "a_healthy (fixtures): 8 views, 0 open findings",
+    "b_problems (fixtures): 8 views, 8 open findings",
+    "c_partial (fixtures): 8 views, 2 open findings",
+    "a_healthy (adapter): 8 views, 0 open findings",
+    "b_problems (adapter): 8 views, 0 open findings",
+    "c_partial (adapter): 8 views, 0 open findings"
+   ],
+   "ok": true,
+   "warnings": []
+  },
+  {
+   "errors": [],
+   "name": "release",
+   "notes": [
+    "compat_130-1.0.0-py3-none-any.whl (N bytes) passes the installer's wheel and manifest checks"
+   ],
+   "ok": true,
+   "warnings": []
+  }
+ ]
+}

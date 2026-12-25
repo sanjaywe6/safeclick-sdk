@@ -1,0 +1,597 @@
+{
+  "id": "compat_130",
+  "name": "Compatibility 1.3.0",
+  "version": "1.0.0",
+  "sdk": ">=1.3.0,<2.0.0",
+  "summary": "A frozen extension that proves SDK 1.3.0 extensions keep working.",
+  "description": "Four checks, six record kinds, ten rules, eight views and five modules, written only with SDK 1.3.0 features.",
+  "publisher": "SafeClick tests",
+  "category": "DOMAIN_SECURITY",
+  "icon": "shield",
+  "asset_types": [
+    "DOMAIN",
+    "SUBDOMAIN"
+  ],
+  "verification": "NONE",
+  "authorisation": [
+    "TESTING_AUTHORISATION"
+  ],
+  "tier": "free",
+  "check_types": [
+    {
+      "key": "DNS",
+      "name": "DNS address",
+      "assessment_class": "PUBLIC_PASSIVE",
+      "operations": [
+        "DNS_QUERY"
+      ],
+      "adapter": "compat_130.adapter",
+      "check": "compat_130.checks:DnsCheck",
+      "result_schema": {
+        "type": "object",
+        "required": [
+          "name",
+          "records",
+          "status",
+          "type"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 253
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "A"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "present",
+              "no_records",
+              "nxdomain"
+            ]
+          },
+          "records": {
+            "type": "array",
+            "maxItems": 50,
+            "items": {
+              "type": "string",
+              "maxLength": 300
+            }
+          }
+        }
+      }
+    },
+    {
+      "key": "TLS",
+      "name": "Certificate",
+      "assessment_class": "PUBLIC_PASSIVE",
+      "operations": [
+        "TLS_CERTIFICATE_FETCH"
+      ],
+      "adapter": "compat_130.adapter",
+      "check": "compat_130.checks:TlsCheck",
+      "result_schema": {
+        "type": "object",
+        "required": [
+          "fingerprint",
+          "issuer",
+          "key_bits",
+          "self_issued",
+          "subject"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "subject": {
+            "type": "string",
+            "maxLength": 253
+          },
+          "issuer": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "fingerprint": {
+            "type": "string",
+            "maxLength": 64
+          },
+          "key_bits": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 16384
+          },
+          "self_issued": {
+            "type": "boolean"
+          }
+        }
+      }
+    },
+    {
+      "key": "EMAIL",
+      "name": "Email records",
+      "assessment_class": "PUBLIC_PASSIVE",
+      "operations": [
+        "DNS_QUERY"
+      ],
+      "adapter": "compat_130.adapter",
+      "check": "compat_130.checks:EmailCheck",
+      "result_schema": {
+        "type": "object",
+        "required": [
+          "name",
+          "records",
+          "status",
+          "type"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 253
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "MX",
+              "TXT"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "present",
+              "no_records",
+              "nxdomain"
+            ]
+          },
+          "records": {
+            "type": "array",
+            "maxItems": 50,
+            "items": {
+              "type": "string",
+              "maxLength": 300
+            }
+          }
+        }
+      }
+    },
+    {
+      "key": "HOME_PAGE",
+      "name": "Home page",
+      "assessment_class": "PUBLIC_PASSIVE",
+      "operations": [
+        "WEB_PAGE_REQUEST"
+      ],
+      "adapter": "compat_130.adapter",
+      "check": "compat_130.checks:HomePageCheck",
+      "result_schema": {
+        "type": "object",
+        "required": [
+          "headers",
+          "scripts",
+          "status",
+          "title"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "status": {
+            "type": "integer",
+            "minimum": 100,
+            "maximum": 599
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "headers": {
+            "type": "array",
+            "maxItems": 20,
+            "items": {
+              "type": "string",
+              "maxLength": 64
+            }
+          },
+          "scripts": {
+            "type": "array",
+            "maxItems": 20,
+            "items": {
+              "type": "string",
+              "maxLength": 64
+            }
+          }
+        }
+      }
+    }
+  ],
+  "run_order": [
+    "DNS",
+    "TLS",
+    "EMAIL",
+    "HOME_PAGE"
+  ],
+  "finding_rules": [
+    {
+      "key": "NO_ADDRESS",
+      "check_type": "DNS",
+      "category": "DNS",
+      "default_severity": "MEDIUM",
+      "rule": "compat_130.rules:NoAddress"
+    },
+    {
+      "key": "SINGLE_ADDRESS",
+      "check_type": "DNS",
+      "category": "DNS",
+      "default_severity": "INFORMATIONAL",
+      "rule": "compat_130.rules:SingleAddress"
+    },
+    {
+      "key": "SELF_ISSUED",
+      "check_type": "TLS",
+      "category": "TLS_CERTIFICATE",
+      "default_severity": "HIGH",
+      "rule": "compat_130.rules:SelfIssued"
+    },
+    {
+      "key": "SHORT_KEY",
+      "check_type": "TLS",
+      "category": "CRYPTOGRAPHY",
+      "default_severity": "MEDIUM",
+      "rule": "compat_130.rules:ShortKey"
+    },
+    {
+      "key": "NO_MAIL_SERVER",
+      "check_type": "EMAIL",
+      "category": "DNS",
+      "default_severity": "LOW",
+      "rule": "compat_130.rules:NoMailServer"
+    },
+    {
+      "key": "NO_SPF",
+      "check_type": "EMAIL",
+      "category": "CONFIGURATION",
+      "default_severity": "MEDIUM",
+      "rule": "compat_130.rules:NoSpf"
+    },
+    {
+      "key": "OPEN_SPF",
+      "check_type": "EMAIL",
+      "category": "CONFIGURATION",
+      "default_severity": "HIGH",
+      "rule": "compat_130.rules:OpenSpf"
+    },
+    {
+      "key": "PAGE_ERROR",
+      "check_type": "HOME_PAGE",
+      "category": "OTHER",
+      "default_severity": "MEDIUM",
+      "rule": "compat_130.rules:PageError"
+    },
+    {
+      "key": "NO_CONTENT_POLICY",
+      "check_type": "HOME_PAGE",
+      "category": "CONFIGURATION",
+      "default_severity": "LOW",
+      "rule": "compat_130.rules:NoContentPolicy"
+    },
+    {
+      "key": "MANY_SCRIPTS",
+      "check_type": "HOME_PAGE",
+      "category": "EXPOSURE",
+      "default_severity": "INFORMATIONAL",
+      "rule": "compat_130.rules:ManyScripts"
+    }
+  ],
+  "storage": [
+    {
+      "kind": "dns_state",
+      "version": 1,
+      "max_bytes": 4096,
+      "schema": {
+        "type": "object",
+        "required": [
+          "addresses",
+          "status"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "present",
+              "no_records",
+              "nxdomain"
+            ]
+          },
+          "addresses": {
+            "type": "array",
+            "maxItems": 50,
+            "items": {
+              "type": "string",
+              "maxLength": 64
+            }
+          }
+        }
+      }
+    },
+    {
+      "kind": "tls_state",
+      "version": 1,
+      "max_bytes": 4096,
+      "schema": {
+        "type": "object",
+        "required": [
+          "fingerprint",
+          "issuer",
+          "key_bits",
+          "self_issued",
+          "subject"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "subject": {
+            "type": "string",
+            "maxLength": 253
+          },
+          "issuer": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "fingerprint": {
+            "type": "string",
+            "maxLength": 64
+          },
+          "key_bits": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 16384
+          },
+          "self_issued": {
+            "type": "boolean"
+          }
+        }
+      }
+    },
+    {
+      "kind": "mail_servers",
+      "version": 1,
+      "schema": {
+        "type": "object",
+        "required": [
+          "servers"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "servers": {
+            "type": "array",
+            "maxItems": 50,
+            "items": {
+              "type": "string",
+              "maxLength": 253
+            }
+          }
+        }
+      }
+    },
+    {
+      "kind": "mail_policy",
+      "version": 2,
+      "schema": {
+        "type": "object",
+        "required": [
+          "spf",
+          "text"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "spf": {
+            "type": "boolean"
+          },
+          "text": {
+            "type": "string",
+            "maxLength": 300
+          }
+        }
+      }
+    },
+    {
+      "kind": "page_state",
+      "version": 1,
+      "schema": {
+        "type": "object",
+        "required": [
+          "headers",
+          "status",
+          "title"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "status": {
+            "type": "integer",
+            "minimum": 100,
+            "maximum": 599
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "headers": {
+            "type": "array",
+            "maxItems": 20,
+            "items": {
+              "type": "string",
+              "maxLength": 64
+            }
+          }
+        }
+      }
+    },
+    {
+      "kind": "page_scripts",
+      "version": 1,
+      "schema": {
+        "type": "object",
+        "required": [
+          "digests"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "digests": {
+            "type": "array",
+            "maxItems": 20,
+            "items": {
+              "type": "string",
+              "maxLength": 64
+            }
+          }
+        }
+      }
+    }
+  ],
+  "views": [
+    {
+      "key": "DNS_TAB",
+      "title": "DNS address",
+      "placement": "asset_tab",
+      "provider": "compat_130.views:DnsTab",
+      "reads": [
+        "dns_state"
+      ]
+    },
+    {
+      "key": "TLS_TAB",
+      "title": "Certificate",
+      "placement": "asset_tab",
+      "provider": "compat_130.views:TlsTab",
+      "reads": [
+        "tls_state"
+      ]
+    },
+    {
+      "key": "EMAIL_TAB",
+      "title": "Email",
+      "placement": "asset_tab",
+      "provider": "compat_130.views:EmailTab",
+      "reads": [
+        "mail_servers",
+        "mail_policy"
+      ]
+    },
+    {
+      "key": "DOMAINS_CARD",
+      "title": "Domains",
+      "placement": "dashboard_card",
+      "provider": "compat_130.views:DomainsCard",
+      "reads": [
+        "dns_state"
+      ]
+    },
+    {
+      "key": "PAGES_CARD",
+      "title": "Home pages",
+      "placement": "dashboard_card",
+      "provider": "compat_130.views:PagesCard",
+      "reads": [
+        "page_state"
+      ]
+    },
+    {
+      "key": "OVERVIEW",
+      "title": "Overview",
+      "placement": "extension_page",
+      "provider": "compat_130.views:OverviewPage",
+      "reads": [
+        "dns_state",
+        "tls_state",
+        "mail_servers",
+        "mail_policy",
+        "page_state",
+        "page_scripts"
+      ]
+    },
+    {
+      "key": "HISTORY",
+      "title": "History",
+      "placement": "extension_page",
+      "provider": "compat_130.views:HistoryPage",
+      "reads": [
+        "page_state",
+        "page_scripts"
+      ]
+    },
+    {
+      "key": "REPORT",
+      "title": "Address report",
+      "placement": "extension_page",
+      "provider": "compat_130.views:ReportPage",
+      "reads": [
+        "dns_state"
+      ]
+    }
+  ],
+  "modules": [
+    {
+      "key": "DNS",
+      "name": "DNS",
+      "description": "Address records.",
+      "default": true,
+      "checks": [
+        "DNS"
+      ],
+      "views": [
+        "DNS_TAB",
+        "DOMAINS_CARD"
+      ]
+    },
+    {
+      "key": "TLS",
+      "name": "Certificate",
+      "description": "The certificate.",
+      "default": true,
+      "checks": [
+        "TLS"
+      ],
+      "views": [
+        "TLS_TAB"
+      ]
+    },
+    {
+      "key": "EMAIL",
+      "name": "Email",
+      "description": "Mail servers and SPF.",
+      "default": true,
+      "checks": [
+        "EMAIL"
+      ],
+      "views": [
+        "EMAIL_TAB"
+      ]
+    },
+    {
+      "key": "WEBSITE",
+      "name": "Website",
+      "description": "The home page.",
+      "default": true,
+      "checks": [
+        "HOME_PAGE"
+      ],
+      "views": [
+        "PAGES_CARD",
+        "HISTORY"
+      ]
+    },
+    {
+      "key": "REPORTS",
+      "name": "Reports",
+      "description": "Pages made from what the other modules recorded.",
+      "default": true,
+      "checks": [],
+      "views": [
+        "OVERVIEW",
+        "REPORT"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,105 @@
+{
+  "format": "safeclick-fixtures/1",
+  "description": "Every rule but the first finds something.",
+  "asset": {
+    "asset_type": "DOMAIN",
+    "identifier": "example.com",
+    "verified": true
+  },
+  "responses": [
+    {
+      "operation": {
+        "kind": "DNS_QUERY",
+        "target_host": "example.com",
+        "port": null,
+        "path": null,
+        "params": {
+          "record_type": "A"
+        }
+      },
+      "result_code": "ok",
+      "data": {
+        "name": "example.com",
+        "type": "A",
+        "status": "present",
+        "records": [
+          "192.0.2.1"
+        ]
+      }
+    },
+    {
+      "operation": {
+        "kind": "TLS_CERTIFICATE_FETCH",
+        "target_host": "example.com",
+        "port": 443,
+        "path": null,
+        "params": {}
+      },
+      "result_code": "ok",
+      "data": {
+        "subject": "example.com",
+        "issuer": "Example CA",
+        "fingerprint": "abababababababababababababababababababababababababababababababab",
+        "key_bits": 1024,
+        "self_issued": true
+      }
+    },
+    {
+      "operation": {
+        "kind": "DNS_QUERY",
+        "target_host": "example.com",
+        "port": null,
+        "path": null,
+        "params": {
+          "record_type": "MX"
+        }
+      },
+      "result_code": "ok",
+      "data": {
+        "name": "example.com",
+        "type": "MX",
+        "status": "no_records",
+        "records": []
+      }
+    },
+    {
+      "operation": {
+        "kind": "DNS_QUERY",
+        "target_host": "example.com",
+        "port": null,
+        "path": null,
+        "params": {
+          "record_type": "TXT"
+        }
+      },
+      "result_code": "ok",
+      "data": {
+        "name": "example.com",
+        "type": "TXT",
+        "status": "present",
+        "records": [
+          "v=spf1 +all"
+        ]
+      }
+    },
+    {
+      "operation": {
+        "kind": "WEB_PAGE_REQUEST",
+        "target_host": "example.com",
+        "port": 443,
+        "path": "/",
+        "params": {}
+      },
+      "result_code": "ok",
+      "data": {
+        "status": 503,
+        "title": "Example",
+        "headers": [],
+        "scripts": [
+          "1111111111111111111111111111111111111111111111111111111111111111",
+          "2222222222222222222222222222222222222222222222222222222222222222"
+        ]
+      }
+    }
+  ]
+}

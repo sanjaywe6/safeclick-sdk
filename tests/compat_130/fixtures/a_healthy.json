@@ -1,0 +1,109 @@
+{
+  "format": "safeclick-fixtures/1",
+  "description": "Everything is in order.",
+  "asset": {
+    "asset_type": "DOMAIN",
+    "identifier": "example.com",
+    "verified": true
+  },
+  "responses": [
+    {
+      "operation": {
+        "kind": "DNS_QUERY",
+        "target_host": "example.com",
+        "port": null,
+        "path": null,
+        "params": {
+          "record_type": "A"
+        }
+      },
+      "result_code": "ok",
+      "data": {
+        "name": "example.com",
+        "type": "A",
+        "status": "present",
+        "records": [
+          "192.0.2.1",
+          "192.0.2.2"
+        ]
+      }
+    },
+    {
+      "operation": {
+        "kind": "TLS_CERTIFICATE_FETCH",
+        "target_host": "example.com",
+        "port": 443,
+        "path": null,
+        "params": {}
+      },
+      "result_code": "ok",
+      "data": {
+        "subject": "example.com",
+        "issuer": "Example CA",
+        "fingerprint": "abababababababababababababababababababababababababababababababab",
+        "key_bits": 2048,
+        "self_issued": false
+      }
+    },
+    {
+      "operation": {
+        "kind": "DNS_QUERY",
+        "target_host": "example.com",
+        "port": null,
+        "path": null,
+        "params": {
+          "record_type": "MX"
+        }
+      },
+      "result_code": "ok",
+      "data": {
+        "name": "example.com",
+        "type": "MX",
+        "status": "present",
+        "records": [
+          "10 mail.example.com"
+        ]
+      }
+    },
+    {
+      "operation": {
+        "kind": "DNS_QUERY",
+        "target_host": "example.com",
+        "port": null,
+        "path": null,
+        "params": {
+          "record_type": "TXT"
+        }
+      },
+      "result_code": "ok",
+      "data": {
+        "name": "example.com",
+        "type": "TXT",
+        "status": "present",
+        "records": [
+          "v=spf1 mx -all"
+        ]
+      }
+    },
+    {
+      "operation": {
+        "kind": "WEB_PAGE_REQUEST",
+        "target_host": "example.com",
+        "port": 443,
+        "path": "/",
+        "params": {}
+      },
+      "result_code": "ok",
+      "data": {
+        "status": 200,
+        "title": "Example",
+        "headers": [
+          "content-security-policy"
+        ],
+        "scripts": [
+          "1111111111111111111111111111111111111111111111111111111111111111"
+        ]
+      }
+    }
+  ]
+}
