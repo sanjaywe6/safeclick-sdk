@@ -3,6 +3,31 @@
 All notable changes to `safeclick-sdk`. Versions follow semantic versioning: a new minor version adds to the contract
 without breaking extensions built for an earlier minor version of the same major version.
 
+## 1.4.0 (2026-12-25)
+
+Only additions: an extension built for 1.3.0 works unchanged (`tests/compat_130` proves it). See
+[`docs/upgrading-to-1.4.md`](docs/upgrading-to-1.4.md).
+
+- **Live opt-in.** `check_types[].live` (default false). In live mode the adapter gets `net`, one callable for the
+  request's own kind; `safeclick_sdk.shapes` documents every answer. SafeClick keeps live extension checks switched off
+  until its operator enables and approves them.
+- **Names below the host.** `DNS_QUERY` takes `params.name_prefix`: `_dmarc`, `_mta-sts`, `_smtp._tls` or
+  `<selector>._domainkey`. Helper `dns_query`.
+- **`WEB_PAGE_FACTS`**: bounded facts about one page of the asset, never the page. Helper `page_facts`.
+- **`WEB_EXPOSURE_CHECK`**: one item of SafeClick's fixed list, never a path or the file's content. Helper
+  `exposure_check`, list `EXPOSURE_ITEMS`.
+- **Known-flaws data.** Manifest `reference_products`; `CheckContext.reference` (`safeclick_sdk.reference`). A missing
+  or old set answers `not_assessed`.
+- **Check status.** `ViewContext.checks`, `check_status()`, `assets`, `simulated`; `CheckContext.now` for rules.
+- **Records.** The newest record of every kind and asset is always loaded first; `ViewContext.records_limited` says when
+  even those didn't fit. `changes()` never compares a simulated record with a live one.
+- **Page navigation.** `views[].order` and `views[].icon` (`PAGE_ICONS`); `Manifest.pages`.
+- Dev kit: `run --live`, `--disable`, warnings for a second record of the same kind in one run; `check` tests live
+  adapters with a recording fake; `shape` prints an answer's schema; fixtures may hold `schedule` and `reference`;
+  `preview` shows pages in order with navigation; `record` asks about names below the host. `record` now writes the
+  documented `san_status` values (`present`, `absent`).
+- The template's check opts in to live mode and answers from `net`.
+
 ## 1.3.0 (2026-12-22)
 
 - The dev kit, `safeclick_sdk.devkit`, and its command `safeclick-ext` (also `python -m safeclick_sdk.devkit`).

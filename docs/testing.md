@@ -32,6 +32,8 @@ live in `fixtures/*.json`:
 | `description` | Optional: what the fixture shows |
 | `asset` | `asset_type`, `identifier` and `verified` (default `true`). `run` runs checks on host-named assets: `DOMAIN`, `SUBDOMAIN`, `URL` and `WEB_APPLICATION` |
 | `responses` | At most 500. Each one is `operation` (exactly `OperationRequest.to_dict()`), `result_code` and `data` |
+| `schedule` | Optional (1.4.0): `daily` (default), `weekly`, `monthly` or `off`, what views see in `context.checks` |
+| `reference` | Optional (1.4.0): the [known-flaws set](checks-and-operations.md#known-flaws-data) rules see, `{"version", "age_days", "products": [...], "flaws": [{"product", "affected_from", "affected_before", "fixed_version", "severity", "link_id"}]}`. Without it, lookups answer `not_assessed` |
 
 - A response answers a planned operation only when **everything** matches: kind, host, port, path and parameters. A
   planned operation without a response is reported as a problem.
@@ -49,6 +51,8 @@ safeclick-ext run                      # every fixture, in name order
 safeclick-ext run healthy no_mail      # these fixtures, in this order
 safeclick-ext run --adapter            # answer with your simulated adapter instead of the fixture responses
 safeclick-ext run --enable HISTORY     # switch on a module that is off by default
+safeclick-ext run --disable HISTORY    # switch off a module that is on by default
+safeclick-ext run --live               # live check types only; the adapter's `net` answers from the fixtures
 safeclick-ext run --json               # machine-readable report
 safeclick-ext run --now 2026-12-22T09:00:00Z   # the time of the last fixture (default: now)
 ```
@@ -70,12 +74,15 @@ The report lists every run, operation, finding change, record and view, then eve
 doesn't tell its customers why it refused something; `run` tells you. `run` exits with 0 when there are no problems
 and 1 otherwise.
 
+A **warning** is worth fixing, but SafeClick accepts the run: today, a second record of the same kind in one run, which
+SafeClick would drop.
+
 Where SafeClick's behaviour depends on its server state, `run` does the simplest thing:
 
 - one organisation;
 - each fixture is one run;
-- no schedules, retries, accepted risks or retention;
-- all records from the pretend runs are marked `simulated`.
+- no retries, accepted risks or retention;
+- all records from the pretend runs are marked `simulated` (with `--live`, live).
 
 ## `safeclick-ext preview`
 
