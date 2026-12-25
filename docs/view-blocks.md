@@ -46,7 +46,7 @@ order the manifest gives (`order`, then the manifest's own order).
 | `now` | The time of the request, `YYYY-MM-DDTHH:MM:SSZ` |
 | `records` | A `RecordSet` of the stored records of the kinds listed in the view's `reads`, newest first, already loaded (at most 500; the newest of every kind and asset always comes before older history). See [storage](storage-modules-addons.md#reading-records-in-a-view) |
 | `asset` | An `AssetSnapshot` (`id`, `asset_type`, `identifier`, `verified`) for `asset_tab`, otherwise `None` |
-| `checks` *(1.4.0)* | A `CheckStatus` per check type for that asset, or for every asset using the extension: `asset_id`, `check_type`, `module_on`, `schedule` (`daily`, `weekly`, `monthly` or `off`), `last_attempt_at`, `last_success_at`, `last_result`, `simulated`, and `state` (`ok`, `failed`, `never` or `off`). `context.check_status("MX", asset_id)` finds one |
+| `checks` *(1.4.0)* | A `CheckStatus` per check type for that asset, or for every asset using the extension: `asset_id`, `check_type`, `module_on`, `schedule` (`daily`, `weekly`, `monthly` or `off`), `last_attempt_at`, `last_success_at`, `last_failed`, `last_result`, `simulated`, and `state` (`ok`, `failed`, `never` or `off`). `context.check_status("MX", asset_id)` finds one |
 | `assets` *(1.4.0)* | `extension_page` only: the assets using the extension (`id`, `name`, `asset_type`) |
 | `records_limited` *(1.4.0)* | `True` when even the newest record of every kind and asset didn't fit in the 500: say so |
 | `simulated` *(1.4.0)* | Whether the results shown come from simulated runs |
