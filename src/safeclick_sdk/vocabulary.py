@@ -25,6 +25,11 @@ SEVERITIES = frozenset({"CRITICAL", "HIGH", "MEDIUM", "LOW", "INFORMATIONAL"})
 CATEGORIES = frozenset({"DOMAIN_SECURITY", "WEBSITE_SECURITY", "EMAIL_SECURITY", "THREAT_INTELLIGENCE"})
 # Icons (`icon`, `ui.nav.icon`).
 ICONS = frozenset({"activity", "globe", "mail", "radar", "shield"})
+# Icons of an extension's own pages in SafeClick's navigation (`views[].icon`, since 1.4.0).
+PAGE_ICONS = frozenset({
+    "activity", "alert", "bug", "chart", "code", "file", "globe", "history", "link", "list", "lock", "mail", "radar",
+    "shield", "store",
+})
 # Built-in SafeClick checks an extension may list in `uses_core_checks`: none (SafeClick has no checks of its own).
 CORE_CHECK_TYPES: frozenset[str] = frozenset()
 

@@ -273,12 +273,12 @@ def diff(before, after, *, path: str = "", max_changes: int = 200) -> list[Chang
 def changes(records: Iterable[StoredRecord]) -> list[tuple[StoredRecord, list[Change]]]:
     """For records of ONE kind and asset, oldest first: each record with what changed since the one before it (the
     first record's changes are everything it holds). Records of another kind, asset or version are not compared with
-    each other: a version change starts a new comparison."""
+    each other: a version change starts a new comparison. Neither are a simulated and a live record (since 1.4.0)."""
     ordered = sorted(records, key=lambda r: r.observed_at)
     result = []
     previous: dict[tuple, StoredRecord] = {}
     for record in ordered:
-        key = (record.kind, record.asset_id, record.version)
+        key = (record.kind, record.asset_id, record.version, record.simulated)
         before = previous.get(key)
         result.append((record, diff(before.payload if before else None, record.payload)))
         previous[key] = record

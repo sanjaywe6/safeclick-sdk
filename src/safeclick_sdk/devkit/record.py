@@ -12,7 +12,9 @@ host the developer confirms they own (`--own-domain`), with plain standard-libra
     TLS_CERTIFICATE_FETCH   the peer certificate's fields, as far as the standard library can read them
     WEB_PAGE_REQUEST        one HTTPS GET of the request's path (no redirects followed, body not kept)
 
-RDAP, WHOIS and DNS discovery operations are not recorded (write those fixtures by hand). Each address the host
+A DNS_QUERY with `params.name_prefix` asks about that name below the host, as SafeClick does. RDAP, WHOIS, DNS discovery,
+WEB_PAGE_FACTS and WEB_EXPOSURE_CHECK operations are not recorded (write those fixtures by hand; `safeclick-ext shape
+WEB_PAGE_FACTS --example` prints a starting point). Each address the host
 resolves to must be a public one, at most 20 operations run, each with a short timeout.
 
 The data saved uses the dev kit's reference shapes below. SafeClick's executor answers with the same shapes for these
@@ -38,6 +40,8 @@ import socket
 import ssl
 import struct
 from datetime import datetime, timezone
+
+from ..operations import OperationRequest, query_name, request_problem
 
 TIMEOUT = 5.0
 MAX_OPERATIONS = 20
@@ -238,7 +242,7 @@ def tls(host: str, port: int) -> tuple[dict, dict]:
             "issuer": issuer, "issuer_cn": issuer_parts.get("CN", ""), "issuer_o": issuer_parts.get("O", ""),
             "not_before": _cert_time(details["notBefore"]) if details.get("notBefore") else "",
             "not_after": _cert_time(details["notAfter"]) if details.get("notAfter") else "",
-            "san": san, "san_count": len(san), "san_status": "ok" if san else "missing",
+            "san": san, "san_count": len(san), "san_status": "present" if san else "absent",
         })
     return handshake, certificate
 
@@ -267,11 +271,14 @@ def https_get(host: str, port: int, path: str) -> dict:
 def perform(request: dict, *, resolver: str | None) -> tuple[str, dict]:
     """(result_code, data) for one planned operation (a dict as OperationRequest.to_dict())."""
     kind, host = request["kind"], request["target_host"]
+    problem = request_problem(OperationRequest.from_dict(request))
+    if problem:
+        raise RecordError(problem)
     if kind == "DNS_QUERY":
         if not resolver:
             raise RecordError("DNS_QUERY needs --resolver <IP address of a DNS resolver you may use>")
         record_type = str(request["params"].get("record_type", "")).upper()
-        data = dns_query(host, record_type, resolver)
+        data = dns_query(query_name(request), record_type, resolver)
         return ("ok" if data["status"] == "present" else "no_records"), data
     if kind in ("TLS_HANDSHAKE", "TLS_CERTIFICATE_FETCH"):
         handshake, certificate = tls(host, request["port"] or 443)

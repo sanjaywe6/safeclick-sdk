@@ -93,6 +93,8 @@ switch. These are the kinds SafeClick's executor serves. An extension can't add 
 | `TLS_HANDSHAKE` | A TLS connection to the host: protocol, cipher, whether the certificate verified | usually 443 | `null` |
 | `TLS_CERTIFICATE_FETCH` | The certificate the host presents | usually 443 | `null` |
 | `WEB_PAGE_REQUEST` | One HTTPS GET of a path on the host (no redirects followed) | usually 443 | the path, for example `/` |
+| `WEB_PAGE_FACTS` *(1.4.0)* | One HTTPS GET of a page on the host, read inside SafeClick's executor: you get [facts](#page-facts), never the page | 443 or `null` | `/` or a plain page path |
+| `WEB_EXPOSURE_CHECK` *(1.4.0)* | Whether one item of [SafeClick's list](#exposed-files) is public. Name it in `params.item` | 443 or `null` | `null` |
 | `DNS_DISCOVERY_QUERY` | DNS questions that discover names below the host | `null` | `null` |
 | `RDAP_QUERY` | The domain's registration data over RDAP | `null` | `null` |
 | `WHOIS_QUERY` | The domain's registration data over WHOIS | `null` | `null` |
@@ -109,9 +111,49 @@ An `OperationRequest(kind, target_host, port=None, path=None, params={})` is che
 | `path` | An absolute path of at most 255 URL characters, or `null` |
 | `params` | At most 16 entries. Keys are lower snake case (1-40 characters). Values are strings of at most 255 characters, 32-bit integers, booleans or `null` |
 
-**A request always names the asset's own host.** Today an extension can't ask about another name: not a name below
-the host (such as `_dmarc.example.com`) and not another domain (such as an SPF `include:` target). A later SDK version
-will define how such questions are asked. Until then, plan only questions about the host itself.
+**A request always names the asset's own host.** `target_host` can't be another domain (such as an SPF `include:`
+target), a parent domain or a name below the host.
+
+**Names below the host** (since 1.4.0). A `DNS_QUERY` may carry `params.name_prefix`: `_dmarc`, `_mta-sts`, `_smtp._tls`,
+or `<selector>._domainkey` with one selector (lower-case letters, digits and `-`, at most 63 characters). The record
+type is then `TXT` or `CNAME`. `target_host` stays the asset's host and SafeClick builds the final name, which the
+answer repeats in `data.name`. Any other prefix cancels the job (`extension_policy_denied`).
+
+```python
+dns_query(target.identifier, "TXT", name_prefix="_dmarc")
+```
+
+### Page facts
+
+`page_facts(host, path="/")` asks for one page. A path other than `/` has at most 8 plain segments, no dot segments,
+encoding or query, and a file name only with a page extension (`.html`, `.htm`, `.php`, `.asp`, `.aspx`, `.jsp`). The
+organisation's testing authorisation must permit the path. At most 5 pages per run. Redirects are recorded
+(`outcome: "redirect"`), never followed.
+
+`safeclick-ext shape WEB_PAGE_FACTS` prints everything you get: status, title, generator, security headers, cookie
+counts, scripts (host, short path digest, whether they have an integrity attribute), digests of inline scripts, counts
+of suspicious script patterns, forms and their targets, frames, hidden links, mixed content and stated software. The
+list of detectors is SafeClick's; you can't send a pattern or a selector. You never get the page, text beyond the
+title, script code, cookie names or values, form values, or URLs with paths. Values come from the page, so treat them as
+hostile text, and treat a pattern count as a hint, not a verdict. `complete: false` means a limit was reached.
+
+### Exposed files
+
+`exposure_check(host, item)` asks for one item of SafeClick's list. At most 5 per run, and SafeClick spaces them out.
+SafeClick doesn't run this kind live yet (`LIVE_REFUSED_KINDS`): results stay simulated, and `run --live` skips such a check.
+You can declare `"live": true` already; `check` tests the adapter for it.
+
+| Item | What it looks for |
+|---|---|
+| `git_repository` | A public `.git` folder |
+| `environment_file` | A public `.env` file, which often holds passwords |
+| `backup_archive` | A common backup archive in the web folder |
+| `database_dump` | A database dump in the web folder |
+| `directory_listing` | A web server listing a folder's files |
+
+The answer is `item`, `status`, `content_type`, `size`, `signature_matched` and `exposed`. `exposed` is true only for
+a success status with the item's own signature, so a "page not found" that answers 200 doesn't count. The file's
+content is never returned, stored or logged.
 
 `request.to_dict()` gives the exact JSON form that your adapter and your fixtures use:
 `{"kind", "target_host", "port", "path", "params"}`.
@@ -138,10 +180,8 @@ def run(request: dict, limits: dict, net=None) -> dict:
 
 - `request` is `OperationRequest.to_dict()` of one planned operation, already checked again by SafeClick.
 - `limits` is `{"deadline_seconds": float, "max_result_bytes": int}`.
-- `net` is `None` today. SafeClick runs extension checks in **simulated** mode, where your adapter returns a
-  deterministic, synthetic answer for the planned operation. In live mode (not yet enabled for extensions) `net` will
-  hold callables for the request's kind, bound to SafeClick's safe network layer: the target resolved once to a pinned
-  public address, no redirects, no proxies, strict deadlines.
+- `net` is `None` in **simulated** mode, where your adapter returns a deterministic, synthetic answer for the planned
+  operation. In [live mode](#live-mode) it holds one callable.
 
 It returns exactly `{"result_code": str, "data": dict}`:
 
@@ -155,6 +195,31 @@ It returns exactly `{"result_code": str, "data": dict}`:
 Any other code, data that doesn't match the schema, or data that fails SafeClick's re-check makes the operation fail
 with `invalid_response`. `data` is at most 65536 bytes as compact JSON (`safeclick_sdk.adapters.validate_adapter_output`
 checks the envelope and size).
+
+### Live mode
+
+Since 1.4.0 a check type may declare `"live": true`. SafeClick runs such a check live only when its operator has enabled
+live extension checks and approved this check for this asset; until then its results are simulated. A check type
+without it never runs live.
+
+`net` is then a mapping with **one** callable, named after the request's kind in lower case (`net["dns_query"]`,
+`net["web_page_facts"]`). It takes no arguments and may be called once. SafeClick has already bound it to this request:
+the target resolved once to a pinned public address, no redirects, no proxies, strict deadlines and sizes. It returns
+`{"result_code", "data"}` in the shape `safeclick_sdk.shapes` documents, so an adapter can simply return it:
+
+```python
+def run(request, limits, net=None):
+    if net is not None:
+        return net["dns_query"]()
+    return {"result_code": "ok", "data": ...}    # simulated
+```
+
+An adapter that gets `net` must answer from it. A made-up answer would be stored as real, so `safeclick-ext check` runs
+every live adapter with a recording fake and refuses one that doesn't call `net` exactly once, whose answer doesn't
+follow what `net` said, or that answers `ok` when `net` failed.
+
+SafeClick never compares a live record with a simulated one. Once an asset has live results for a kind, views and rules
+see only those.
 
 **Rules for adapters.** SafeClick checks these where it can, and its reviewers check the rest:
 
@@ -232,6 +297,24 @@ Keep dedupe keys stable: don't put times or counts in them.
 A `ProposedFinding` has `title` (at most 200 characters), `description` (at most 2000), `severity`, `category`,
 `dedupe_key` (1-64 characters of letters, digits and `_ . : -`) and `evidence_reference` (an observation key, at most
 64 characters).
+
+### Known-flaws data
+
+Since 1.4.0 a rule can compare a version with SafeClick's set of publicly known flaws. The manifest names the products
+(`"reference_products": ["jquery"]`), and `context.reference` answers for those only:
+
+```python
+lookup = context.reference.lookup("jquery", "3.4.1")
+```
+
+| `lookup.status` | Meaning |
+|---|---|
+| `affected` | `lookup.flaws`, worst first: `affected_from`, `affected_before`, `fixed_version`, `severity`, `link_id` |
+| `none_known` | The set covers the product and lists nothing for this version |
+| `not_assessed` | SafeClick can't tell. `lookup.reason`: `no_data`, `old_data` (older than 45 days), `not_covered`, `not_declared` or `version_unreadable` |
+
+`not_assessed` is never "no flaws". When a lookup found no set, an old one or an uncovered product, SafeClick keeps the
+findings that rule raised earlier. `context.now` is the time of the evaluation (`YYYY-MM-DDTHH:MM:SSZ`).
 
 ### Building findings
 

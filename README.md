@@ -5,7 +5,7 @@ in a manifest (`safeclick.json`) and implements a few small, pure interfaces; Sa
 SafeClick itself to build one: this package (standard library only, no dependencies) is the whole contract.
 
 ```
-pip install "safeclick-sdk @ git+https://github.com/sanjaywe6/safeclick-sdk@v1.3.0"
+pip install "safeclick-sdk @ git+https://github.com/sanjaywe6/safeclick-sdk@v1.4.0"
 ```
 
 The SDK is installed from its GitHub tags; it isn't published on PyPI.
@@ -24,6 +24,9 @@ refusals, and versions.
 | `safeclick_sdk.rules` | `FindingRule.evaluate()` and `ProposedFinding` |
 | `safeclick_sdk.operations` | `OPERATION_KINDS` (the network operations SafeClick performs for you) and `OperationRequest` |
 | `safeclick_sdk.adapters` | The executor adapter contract and `validate_adapter_output` |
+| `safeclick_sdk.shapes` | What SafeClick's network code answers per operation kind (1.4.0) |
+| `safeclick_sdk.reference` | Known-flaws data for finding rules (1.4.0): `ReferenceData.lookup`, `KnownFlaw` |
+| `safeclick_sdk.status` | What a view knows about its checks and assets (1.4.0): `CheckStatus`, `AssetInfo` |
 | `safeclick_sdk.schema` | The result-schema subset a check type declares, and its validator |
 | `safeclick_sdk.version` | `SDK_VERSION` and `is_compatible(">=X.Y.Z,<A.B.C")` |
 | `safeclick_sdk.entry` | `ExtensionEntry`, what an extension exposes under the `safeclick.extensions` entry point |
@@ -50,16 +53,17 @@ A command-line tool for building an extension without a SafeClick server, a data
 development only: SafeClick never imports it (`safeclick_sdk.devkit`), and nothing from it ships in an extension.
 
 ```
-pip install "safeclick-sdk[dev] @ git+https://github.com/sanjaywe6/safeclick-sdk@v1.3.0"   # [dev] adds `cryptography`, needed only by sign and keygen
+pip install "safeclick-sdk[dev] @ git+https://github.com/sanjaywe6/safeclick-sdk@v1.4.0"   # [dev] adds `cryptography`, needed only by sign and keygen
 ```
 
 | Command | What it does |
 |---|---|
 | `safeclick-ext new <name>` | Creates a working extension from the template inside the SDK: manifest, check, rule, storage kind, view, module, adapter, fixtures, tests and two GitHub workflows (`check.yml` on every push and pull request; `release.yml` builds, signs and publishes on a version tag) |
-| `safeclick-ext run` | A pretend SafeClick: runs your checks against the **fixture responses** in `fixtures/*.json` (DNS, TLS, certificates, HTTP), with SafeClick's limits (the operation kinds your manifest declares, operations on the asset's own host only, at most 20 operations, 1 s for `plan`, `parse` and a view, result and record sizes), then stores records, runs the rules and renders the views as SafeClick does. Fixtures run in name order as successive runs, so you see findings open, stay open and resolve. `--adapter` answers from your simulated adapter instead |
+| `safeclick-ext run` | A pretend SafeClick: runs your checks against the **fixture responses** in `fixtures/*.json` (DNS, TLS, certificates, HTTP), with SafeClick's limits (the operation kinds your manifest declares, operations on the asset's own host only, at most 20 operations, 1 s for `plan`, `parse` and a view, result and record sizes), then stores records, runs the rules and renders the views as SafeClick does. Fixtures run in name order as successive runs, so you see findings open, stay open and resolve. `--adapter` answers from your simulated adapter instead; `--live` gives your adapter a `net` that answers from the fixtures (no network) |
 | `safeclick-ext record` | **Development only.** Saves real answers from **a domain you own** as a fixture (`--own-domain` confirms it, `--resolver` names the DNS resolver). Plain standard-library lookups; private and local addresses are refused; nothing follows redirects |
 | `safeclick-ext preview` | Draws your views with SafeClick's look (light and dark) on `http://127.0.0.1:8765/`, from the same pretend run; `/gallery` shows every block. Localhost only, standard-library `http.server`, no scripts |
 | `safeclick-ext check` | The compatibility check: package layout, manifest, SDK range, operation kinds, no dependency on another extension, module declarations, statement add-on format, imports (checks, rules and views must be pure; the adapter uses the standard library only), fixtures and the wheel the console installer would receive. What passes here passes the console installer's checks. `--release dist` checks a built release instead |
+| `safeclick-ext shape <KIND>` | Prints what SafeClick's network code answers for an operation kind, as a result schema (`--example` for an invented answer) |
 | `safeclick-ext build` | Builds the release in the console's format: the wheel (reproducible), `safeclick.json`, `release.json` (version, tag, branch, commit, wheel name and SHA-256) and `SHA256SUMS`. Runs `check` first and needs a clean, committed tree |
 | `safeclick-ext sign` | Signs `release.json` with Ed25519 (`release.json.sig`), from `--key-file` or, in CI, `--key-env` |
 | `safeclick-ext keygen --out <file>` | Makes a signing key pair: prints only the public key (paste it into SafeClick's console as a trusted key), writes the private key to a new file. Put that file's contents into the repository secret `SAFECLICK_RELEASE_SIGNING_KEY`, then delete the file |

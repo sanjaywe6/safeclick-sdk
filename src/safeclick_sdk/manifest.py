@@ -12,6 +12,10 @@ SafeClick namespaces an extension's check-type and finding-rule keys as `<id>.<K
 Since SDK 1.2.0 a manifest may also declare `views` (screens made of view blocks, `safeclick_sdk.views`), `storage`
 (the kinds of record it keeps in SafeClick, `safeclick_sdk.storage`), `modules` (parts an organisation can switch
 off) and a `statement_addon` (public-audit checks, `safeclick_sdk.statement`).
+
+Since SDK 1.4.0: `check_types[].live` (this check may run live once SafeClick's operator approves it; default false),
+`views[].order` and `views[].icon` (the extension's pages in SafeClick's navigation) and `reference_products` (the
+products its finding rules look up in SafeClick's known-flaws data, `safeclick_sdk.reference`).
 """
 
 from __future__ import annotations
@@ -22,7 +26,8 @@ from dataclasses import dataclass
 from pathlib import Path
 
 
-from .operations import OPERATION_KINDS
+from .operations import KIND_TECHNIQUES, LIVE_KINDS, OPERATION_KINDS
+from .reference import MAX_PRODUCTS, PRODUCT_PATTERN
 from .schema import SchemaError, validate_schema
 from .statement import ADDON_VERSION, MAX_ADDON_CHECKS, MAX_ADDON_TEXT, TARGET_SCOPES, AddonCheck, StatementAddon
 from .storage import KIND_PATTERN as RECORD_KIND_PATTERN
@@ -48,14 +53,18 @@ MIN_INTERVAL_MINUTES, MAX_INTERVAL_MINUTES = 5, 10080  # five minutes .. one wee
 _TOP_KEYS = {
     "id", "name", "version", "sdk", "summary", "description", "publisher", "category", "icon", "asset_types",
     "tier", "verification", "authorisation", "check_types", "uses_core_checks", "run_order", "finding_rules", "scheduled_jobs",
-    "ui", "signature", "views", "modules", "storage", "statement_addon",
+    "ui", "signature", "views", "modules", "storage", "statement_addon", "reference_products",
 }
 # No dependencies between extensions: shared logic belongs in the SDK and network operations in SafeClick. Any of these keys is refused with its own message (any other unknown key is "unknown key").
 DEPENDENCY_KEYS = frozenset({"depends_on", "dependencies", "requires", "extensions", "peer_dependencies"})
 _REQUIRED_TOP = _TOP_KEYS - {
     "summary", "check_types", "uses_core_checks", "run_order", "finding_rules", "scheduled_jobs", "ui", "signature",
-    "views", "modules", "storage", "statement_addon",
+    "views", "modules", "storage", "statement_addon", "reference_products",
 }
+# Kinds added in 1.4.0: a check type using one can't mix testing techniques (for the older kinds SafeClick refuses a mix
+# when it installs the extension, and `safeclick-ext check` says so).
+_KINDS_140 = frozenset({"WEB_PAGE_FACTS", "WEB_EXPOSURE_CHECK"})
+MAX_PAGE_ORDER = 999
 # Where a view is drawn (safeclick_sdk.views.PLACEMENTS; repeated here so this module needs no view code).
 PLACEMENTS = frozenset({"asset_tab", "dashboard_card", "extension_page"})
 MAX_VIEWS, MAX_MODULES, MAX_STORAGE_KINDS = 20, 10, 20
@@ -91,6 +100,7 @@ class CheckTypeSpec:
     adapter: str  # module path of the executor adapter
     check: str  # "package.module:ClassName" implementing safeclick_sdk.checks.Check
     result_schema: dict
+    live: bool = False  # may run live (since 1.4.0); a check without it never does
 
 
 @dataclass(frozen=True)
@@ -128,6 +138,8 @@ class ViewSpec:
     provider: str  # "package.module:ClassName" implementing safeclick_sdk.views.ViewProvider
     reads: tuple[str, ...] = ()  # record kinds SafeClick loads for the provider
     asset_types: tuple[str, ...] = ()  # asset_tab only: the asset types it shows on (default: the extension's)
+    order: int | None = None  # extension_page only (since 1.4.0): its place in the extension's navigation
+    icon: str = ""  # extension_page only (since 1.4.0): one of vocabulary.PAGE_ICONS
 
 
 @dataclass(frozen=True)
@@ -172,6 +184,7 @@ class Manifest:
     modules: tuple[ModuleSpec, ...] = ()
     storage: tuple[StorageKind, ...] = ()
     statement_addon: StatementAddon | None = None
+    reference_products: tuple[str, ...] = ()
 
     def namespaced(self, key: str) -> str:
         """Core's name for one of this extension's check-type or finding-rule keys: `<id>.<KEY>`."""
@@ -197,6 +210,13 @@ class Manifest:
 
     def view(self, key: str) -> ViewSpec | None:
         return next((v for v in self.views if v.key == key), None)
+
+    @property
+    def pages(self) -> tuple[ViewSpec, ...]:
+        """The extension's own pages in navigation order: those with an `order` first (lowest first), then the others;
+        equal ones in the manifest's order."""
+        pages = [v for v in self.views if v.placement == "extension_page"]
+        return tuple(sorted(pages, key=lambda v: MAX_PAGE_ORDER + 1 if v.order is None else v.order))
 
 
 # ------------------------------------------------------------------------------------------------------------ parsing
@@ -283,7 +303,7 @@ def _object(value, path: str, keys: set[str], required: set[str]) -> dict:
 
 def _check_type(value, path: str) -> CheckTypeSpec:
     keys = {"key", "name", "assessment_class", "operations", "adapter", "check", "result_schema"}
-    data = _object(value, path, keys, keys)
+    data = _object(value, path, keys | {"live"}, keys)
     key = data["key"]
     if not isinstance(key, str) or not KEY_PATTERN.fullmatch(key):
         raise ManifestError(f"{path}.key", "UPPER_SNAKE_CASE, 2-40 characters")
@@ -298,7 +318,14 @@ def _check_type(value, path: str) -> CheckTypeSpec:
         validate_schema(data["result_schema"], f"{path}.result_schema")
     except SchemaError as error:
         raise ManifestError(error.path, error.message) from None
-    return CheckTypeSpec(key, name, data["assessment_class"], operations, data["adapter"], data["check"], data["result_schema"])
+    if _KINDS_140 & set(operations) and len({KIND_TECHNIQUES[kind] for kind in operations}) > 1:
+        raise ManifestError(f"{path}.operations", "these kinds need different testing techniques; use a check type for each")
+    if "WEB_EXPOSURE_CHECK" in operations and data["assessment_class"] != "VERIFIED_NON_INTRUSIVE":
+        raise ManifestError(f"{path}.assessment_class", "VERIFIED_NON_INTRUSIVE for a check type using WEB_EXPOSURE_CHECK")
+    live = _bool(data.get("live", False), f"{path}.live")
+    if live and not set(operations) <= LIVE_KINDS:
+        raise ManifestError(f"{path}.live", f"no live form for {sorted(set(operations) - LIVE_KINDS)}")
+    return CheckTypeSpec(key, name, data["assessment_class"], operations, data["adapter"], data["check"], data["result_schema"], live)
 
 
 def load_manifest(source, vocabulary: CoreVocabulary | None = None) -> Manifest:
@@ -412,6 +439,13 @@ def load_manifest(source, vocabulary: CoreVocabulary | None = None) -> Manifest:
     views = _views(data, p, {s.kind for s in storage}, asset_types)
     modules = _modules(data, p, own_keys, [v.key for v in views])
     addon = _addon(data, check_types, authorisation)
+    products: list[str] = []
+    for index, product in enumerate(_list(data, "reference_products", p, max_items=MAX_PRODUCTS)):
+        if not isinstance(product, str) or not PRODUCT_PATTERN.fullmatch(product):
+            raise ManifestError(f"reference_products[{index}]", "lower-case letters, digits and -, 2-40 characters")
+        if product in products:
+            raise ManifestError(f"reference_products[{index}]", f"duplicate product {product!r}")
+        products.append(product)
 
     signature = None
     if "signature" in data:
@@ -425,7 +459,7 @@ def load_manifest(source, vocabulary: CoreVocabulary | None = None) -> Manifest:
         category=data["category"], icon=data["icon"], asset_types=asset_types, verification=data["verification"],
         authorisation=authorisation, tier=data["tier"], check_types=check_types, uses_core_checks=uses_core, run_order=tuple(run_order),
         finding_rules=tuple(rules), scheduled_jobs=tuple(jobs), ui=ui, summary=summary, signature=signature,
-        views=views, modules=modules, storage=storage, statement_addon=addon,
+        views=views, modules=modules, storage=storage, statement_addon=addon, reference_products=tuple(products),
     )
 
 
@@ -457,10 +491,12 @@ def _storage(data: dict, p: str) -> tuple[StorageKind, ...]:
 
 
 def _views(data: dict, p: str, kinds: set[str], asset_types: tuple[str, ...]) -> tuple[ViewSpec, ...]:
+    from .vocabulary import PAGE_ICONS  # vocabulary imports this module
+
     views: list[ViewSpec] = []
     for index, item in enumerate(_list(data, "views", p, max_items=MAX_VIEWS)):
         path = f"views[{index}]"
-        raw = _object(item, path, {"key", "title", "placement", "provider", "reads", "asset_types"}, {"key", "title", "placement", "provider"})
+        raw = _object(item, path, {"key", "title", "placement", "provider", "reads", "asset_types", "order", "icon"}, {"key", "title", "placement", "provider"})
         key = raw["key"]
         if not isinstance(key, str) or not KEY_PATTERN.fullmatch(key):
             raise ManifestError(f"{path}.key", "UPPER_SNAKE_CASE, 2-40 characters")
@@ -481,7 +517,15 @@ def _views(data: dict, p: str, kinds: set[str], asset_types: tuple[str, ...]) ->
                 _list(raw, "asset_types", f"{path}.", max_items=20, non_empty=True), f"{path}.asset_types",
                 frozenset(asset_types), "asset type of this extension",
             )
-        views.append(ViewSpec(key, title, raw["placement"], provider, reads, types))
+        for name in ("order", "icon"):
+            if name in raw and raw["placement"] != "extension_page":
+                raise ManifestError(f"{path}.{name}", "only for an extension_page view")
+        order = raw.get("order")
+        if "order" in raw and (type(order) is not int or not 0 <= order <= MAX_PAGE_ORDER):
+            raise ManifestError(f"{path}.order", f"an integer from 0 to {MAX_PAGE_ORDER}")
+        if "icon" in raw and (not isinstance(raw["icon"], str) or raw["icon"] not in PAGE_ICONS):
+            raise ManifestError(f"{path}.icon", f"one of {sorted(PAGE_ICONS)}")
+        views.append(ViewSpec(key, title, raw["placement"], provider, reads, types, order, raw.get("icon", "")))
     return tuple(views)
 
 

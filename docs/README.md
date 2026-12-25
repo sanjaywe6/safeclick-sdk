@@ -14,6 +14,7 @@ SafeClick's code, a SafeClick server, a database or network access: the SDK is t
 | [Testing with fixtures](testing.md) | `run`, fixtures, `preview`, `record`, unit tests |
 | [Helpers reference](helpers.md) | Shared parsing for DNS, mail (SPF, DMARC), certificates, HTTP; finding builders |
 | [Rules, limits and refusals](limits-and-refusals.md) | What SafeClick enforces, what it refuses, and why |
+| [Upgrading to 1.4](upgrading-to-1.4.md) | Before-and-after examples of everything new in 1.4.0 |
 | [Releases, versions and compatibility](releases-and-versions.md) | Build, sign, publish, review; SDK versions; requesting a new block type |
 
 ## What an extension is
@@ -40,7 +41,7 @@ Three things are never in an extension:
 You need Python 3.11 or later and git.
 
 ```
-python -m pip install "safeclick-sdk[dev] @ git+https://github.com/sanjaywe6/safeclick-sdk@v1.3.0"
+python -m pip install "safeclick-sdk[dev] @ git+https://github.com/sanjaywe6/safeclick-sdk@v1.4.0"
 safeclick-ext new mail-servers --publisher "Example Ltd"
 cd mail-servers
 safeclick-ext run          # the checks, rules, storage and views against fixtures/, as SafeClick runs them
@@ -86,6 +87,7 @@ mail-servers/
 6. **Publish.** Only SafeClick's staff publish a release to the catalogue. Organisations then install it, choose the
    assets it covers and switch its modules on or off. Uninstalling keeps the extension's data.
 
-Today SafeClick runs extension checks with your adapter's simulated answers (no live network traffic for
-extensions yet), always under a testing authorisation of a verified asset. Your extension doesn't change when live
-operations arrive: the same plan, the same results, a real executor.
+Today SafeClick runs extension checks with your adapter's simulated answers: live checks are switched off. Every run needs a
+testing authorisation of a verified asset. To be ready for live checks, a check declares `"live": true` and its adapter
+returns what `net` hands it when `net` is given ([Upgrading to 1.4.0](upgrading-to-1.4.md)). A check without `live` keeps
+working and always gives simulated results.

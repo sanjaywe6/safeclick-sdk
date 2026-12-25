@@ -8,6 +8,7 @@ import sys
 from datetime import datetime, timezone
 from pathlib import Path
 
+from ..shapes import RESULT_SHAPES
 from ..version import SDK_VERSION
 from .project import ProjectError, find_project, load_fixture
 
@@ -71,6 +72,10 @@ def _print_run(report) -> None:
     for view in report.views:
         state = "ok" if view.data is not None else "unavailable"
         _say(f"View {view.view} ({view.placement}): {state}")
+    if report.warnings:
+        _say(f"\n{len(report.warnings)} warning(s):")
+        for warning in report.warnings:
+            _say(f"  - {warning}")
     if report.problems:
         _say(f"\n{len(report.problems)} problem(s):")
         for problem in report.problems:
@@ -83,7 +88,8 @@ def cmd_run(args) -> int:
     from .pretend import run_project
 
     project = find_project(args.project)
-    report = run_project(project, _fixtures(project, args.fixtures), enable=args.enable, use_adapter=args.adapter, now=_now(args.now))
+    report = run_project(project, _fixtures(project, args.fixtures), enable=args.enable, disable=args.disable,
+                         use_adapter=args.adapter, live=args.live, now=_now(args.now))
     if args.json:
         _say(json.dumps(report.to_json(), indent=2, sort_keys=True))
     else:
@@ -268,6 +274,18 @@ def cmd_record(args) -> int:
     return OK if not warnings else PROBLEMS
 
 
+def cmd_shape(args) -> int:
+    from .livefake import example_answer
+
+    if args.example:
+        params = {"DNS_QUERY": {"record_type": "TXT"}, "WEB_EXPOSURE_CHECK": {"item": "git_repository"}}.get(args.kind, {})
+        request = {"kind": args.kind, "target_host": "example.com", "port": None, "path": None, "params": params}
+        _say(json.dumps(example_answer(request)["data"], indent=2))
+    else:
+        _say(json.dumps(RESULT_SHAPES[args.kind], indent=2))
+    return OK
+
+
 def cmd_preview(args) -> int:
     from .preview import DEFAULT_PORT, HOST, make_server, views_page
     from .pretend import run_project
@@ -278,7 +296,8 @@ def cmd_preview(args) -> int:
 
     def render(theme: str) -> str:
         fresh = find_project(args.project)  # pick up edits on every reload
-        report = run_project(fresh, _fixtures(fresh, names), enable=args.enable, use_adapter=args.adapter)
+        report = run_project(fresh, _fixtures(fresh, names), enable=args.enable, disable=args.disable,
+                             use_adapter=args.adapter, live=args.live)
         return views_page(report, fresh.manifest or manifest, theme=theme)
 
     render("light")  # fail early on a broken project
@@ -317,6 +336,9 @@ def parser() -> argparse.ArgumentParser:
         q.add_argument("fixtures", nargs="*", help="fixture files or names in fixtures/ (default: all, in name order)")
         q.add_argument("--adapter", action="store_true", help="answer with the extension's simulated adapter instead of the fixture responses")
         q.add_argument("--enable", action="append", default=[], metavar="MODULE", help="turn on a module that is off by default")
+        q.add_argument("--disable", action="append", default=[], metavar="MODULE", help="turn off a module that is on by default")
+        q.add_argument("--live", action="store_true", help="pretend live mode: run only the live check types and give their adapter "
+                       "`net`, which answers from the fixtures (no network)")
 
     p = sub.add_parser("run", help="run checks, rules, storage and views against fixtures (a pretend SafeClick)")
     project_arg(p)
@@ -350,6 +372,11 @@ def parser() -> argparse.ArgumentParser:
     p.add_argument("--branch", help="with --release: the branch the SafeClick source follows")
     p.add_argument("--json", action="store_true")
     p.set_defaults(func=cmd_check)
+
+    p = sub.add_parser("shape", help="print what SafeClick's network code answers for an operation kind, as a result schema")
+    p.add_argument("kind", choices=sorted(RESULT_SHAPES), metavar="KIND", help=", ".join(sorted(RESULT_SHAPES)))
+    p.add_argument("--example", action="store_true", help="print an invented answer instead of the schema")
+    p.set_defaults(func=cmd_shape)
 
     p = sub.add_parser("build", help="build the wheel, manifest, release file and checksums")
     project_arg(p)

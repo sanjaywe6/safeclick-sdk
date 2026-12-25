@@ -32,6 +32,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from .checks import AssetSnapshot
+from .status import AssetInfo, CheckStatus
 from .storage import RecordSet
 
 VIEW_SCHEMA_VERSION = 1
@@ -317,7 +318,13 @@ class ViewContext:
     `asset` is set for `asset_tab` views (the organisation's own asset) and None otherwise. `records` holds the stored
     records of the kinds the view declares in `views[].reads` (for that asset, or for every asset of the organisation
     the extension covers), newest first, already loaded: a provider never queries anything itself. `now` is the time
-    of the request ('YYYY-MM-DDTHH:MM:SSZ')."""
+    of the request ('YYYY-MM-DDTHH:MM:SSZ').
+
+    Since 1.4.0: `checks` is the state of the extension's checks on that asset (or on every asset using the extension);
+    `assets` lists those assets for an `extension_page` view and is empty otherwise. `records` always includes the
+    newest record of every kind and asset before older history; `records_limited` is True when even those didn't all
+    fit, so something current is missing and the view should say so. `simulated` is True while what is shown comes
+    from simulated runs."""
 
     organisation_id: str
     extension_id: str
@@ -326,10 +333,19 @@ class ViewContext:
     now: str
     records: RecordSet
     asset: AssetSnapshot | None = None
+    checks: tuple[CheckStatus, ...] = ()
+    assets: tuple[AssetInfo, ...] = ()
+    records_limited: bool = False
+    simulated: bool = True
 
     def __post_init__(self):
         if self.placement not in PLACEMENTS:
             raise ValueError(f"placement: one of {sorted(PLACEMENTS)}")
+
+    def check_status(self, check_type: str, asset_id: str | None = None) -> CheckStatus | None:
+        """The status of one check type (the manifest's key) on `asset_id` (default: the view's own asset), or None."""
+        wanted = asset_id if asset_id is not None else (self.asset.id if self.asset else None)
+        return next((c for c in self.checks if c.check_type == check_type and c.asset_id == wanted), None)
 
 
 class ViewProvider(ABC):

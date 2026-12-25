@@ -25,6 +25,7 @@ This page lists what SafeClick checks, what it refuses, and why. The dev kit (`s
 | Manifest | 64 KiB. Up to 20 check types, 50 finding rules, 20 storage kinds, 20 views, 10 modules and 20 asset types |
 | Operation kinds per check type | 1-8 |
 | `plan` | 1 second; at most 20 requests; each request at most 2048 bytes as compact JSON |
+| `WEB_PAGE_FACTS`, `WEB_EXPOSURE_CHECK` | At most 5 requests of each per run. `WEB_EXPOSURE_CHECK` isn't run live yet |
 | Request `params` | 16 entries; strings of at most 255 characters, 32-bit integers, booleans and `null` |
 | Adapter result | 65536 bytes as compact JSON; result code `ok`, `no_records`, `timeout` or `executor_rejected` |
 | Result schema | 8 levels, 200 nodes; strings of at most 4096 characters; arrays of at most 500 items; enums of at most 50 values |
@@ -33,7 +34,8 @@ This page lists what SafeClick checks, what it refuses, and why. The dev kit (`s
 | Record payload | `max_bytes` of its kind (default 16384, at most 65536) |
 | Finding rule | At most 20 proposals; title 200 and description 2000 characters; dedupe key 64 characters |
 | View | 1 second; 65536 bytes; 20 blocks; per-block caps in the [view blocks reference](view-blocks.md) |
-| Records loaded for a view | 500, newest first |
+| Records loaded for a view | 500: the newest of every kind and asset first, then older history |
+| Known-flaws data | 50 products per manifest; a set older than 45 days isn't used |
 | Release wheel | 2000 entries, 200 MiB unpacked |
 | Fixture file (dev kit only) | 2 MiB, 500 responses |
 
@@ -45,12 +47,14 @@ A run is one check type on one asset. These are the outcomes you may see in Safe
 | Outcome | What happened | What to do |
 |---|---|---|
 | `extension_plan_rejected` | `plan` raised an exception, took longer than 1 second, or returned something other than a list of at most 20 `OperationRequest` | Fix `plan`. The whole job is dropped |
-| `extension_policy_denied` | A request used a kind the check type doesn't declare, or a host other than the asset's own | Declare the kind or fix the host. The job is cancelled at once and nothing further runs |
+| `extension_policy_denied` | A request used a kind the check type doesn't declare, a host other than the asset's own, a `name_prefix`, path or item SafeClick doesn't accept, or went over a cap | Declare the kind or fix the request. The job is cancelled at once and nothing further runs |
 | `invalid_response` | The result had an unknown result code, or its data didn't match `result_schema` or SafeClick's re-check, or `parse` raised, timed out or returned an invalid item | Fix the adapter, the schema or `parse`. The operation counts as failed |
 | `executor_rejected` | Your adapter refused the request, or SafeClick's executor refused to run it (for example, a changed adapter file) | Check the request your adapter receives |
 | `timeout` | The operation took too long | Nothing; it runs again on the next schedule |
 | `asset_not_verified` | The asset's ownership isn't verified; extension checks need a verified asset | The organisation verifies the asset |
 | `extension_module_off` | The check type's module is switched off for the organisation (shown as `module_off` by `run`) | Expected. The check runs again once the module is on |
+| `extension_check_not_live` *(`run --live` only)* | The check type doesn't declare `"live": true` | Expected, or [opt in](checks-and-operations.md#live-mode) |
+| `live_kind_refused` *(`run --live` only)* | SafeClick doesn't run this kind live yet (`LIVE_REFUSED_KINDS`) | Expected: test the adapter with `check`, and the check without `--live` |
 | `asset_type_not_covered` *(`run` only)* | The fixture's asset type isn't in your manifest's `asset_types`. SafeClick doesn't schedule the check for such an asset at all | Expected; the check doesn't apply |
 
 A job is `completed` when no operation failed, `partially_completed` when some did and `failed` when all did. Records
@@ -104,5 +108,7 @@ On top of the installer's checks, `safeclick-ext check` refuses what SafeClick's
   `entry.py` may use `os` and `pathlib`), threads, `pickle`, the dev kit, and anything outside the standard library, the
   SDK and your package. Calls to `eval`, `exec`, `compile`, `__import__`, `open`, `input`, `globals` and `vars` are
   refused too. An adapter may import the standard library only, with no relative imports;
+- **live adapters:** the adapter of a check type with `"live": true` must answer from `net`
+  ([how it is tested](checks-and-operations.md#live-mode));
 - **fixtures:** every fixture runs twice, once with its responses and once with your simulated adapter, and must pass
   every rule on this page.

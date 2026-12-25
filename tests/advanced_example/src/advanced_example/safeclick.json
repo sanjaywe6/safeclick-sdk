@@ -1,0 +1,1101 @@
+{
+  "id": "advanced_example",
+  "name": "Advanced Example",
+  "version": "1.0.0",
+  "sdk": ">=1.4.0,<2.0.0",
+  "summary": "Uses every SDK 1.4.0 addition.",
+  "description": "Page facts, exposed files, email policies, known-flaws data, check status and page navigation, in one small extension.",
+  "publisher": "Example Ltd",
+  "category": "WEBSITE_SECURITY",
+  "icon": "shield",
+  "asset_types": [
+    "DOMAIN",
+    "SUBDOMAIN"
+  ],
+  "verification": "VERIFIED",
+  "authorisation": [
+    "TESTING_AUTHORISATION"
+  ],
+  "tier": "free",
+  "check_types": [
+    {
+      "key": "PAGE",
+      "name": "Website",
+      "assessment_class": "PUBLIC_PASSIVE",
+      "operations": [
+        "WEB_PAGE_FACTS"
+      ],
+      "live": true,
+      "adapter": "advanced_example.adapter",
+      "check": "advanced_example.checks:PageCheck",
+      "result_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "schema": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1
+          },
+          "path": {
+            "type": "string",
+            "maxLength": 255
+          },
+          "status": {
+            "type": "integer",
+            "minimum": 100,
+            "maximum": 599
+          },
+          "outcome": {
+            "type": "string",
+            "maxLength": 32,
+            "enum": [
+              "page",
+              "redirect",
+              "not_html",
+              "error_status"
+            ]
+          },
+          "redirect_host": {
+            "type": "string",
+            "maxLength": 253
+          },
+          "content_type": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "body_bytes": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1000000
+          },
+          "complete": {
+            "type": "boolean"
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "language": {
+            "type": "string",
+            "maxLength": 35
+          },
+          "generator": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "server": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "powered_by": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "security_headers": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "strict-transport-security": {
+                "type": "string",
+                "maxLength": 512
+              },
+              "content-security-policy": {
+                "type": "string",
+                "maxLength": 512
+              },
+              "content-security-policy-report-only": {
+                "type": "string",
+                "maxLength": 512
+              },
+              "x-frame-options": {
+                "type": "string",
+                "maxLength": 512
+              },
+              "x-content-type-options": {
+                "type": "string",
+                "maxLength": 512
+              },
+              "referrer-policy": {
+                "type": "string",
+                "maxLength": 512
+              },
+              "permissions-policy": {
+                "type": "string",
+                "maxLength": 512
+              },
+              "cross-origin-opener-policy": {
+                "type": "string",
+                "maxLength": 512
+              },
+              "cross-origin-embedder-policy": {
+                "type": "string",
+                "maxLength": 512
+              },
+              "cross-origin-resource-policy": {
+                "type": "string",
+                "maxLength": 512
+              },
+              "x-xss-protection": {
+                "type": "string",
+                "maxLength": 512
+              }
+            },
+            "required": []
+          },
+          "cookies": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "count": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 1000000
+              },
+              "secure": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 1000000
+              },
+              "http_only": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 1000000
+              },
+              "same_site": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 1000000
+              }
+            },
+            "required": [
+              "count",
+              "secure",
+              "http_only",
+              "same_site"
+            ]
+          },
+          "scripts": {
+            "type": "array",
+            "maxItems": 60,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "host": {
+                  "type": "string",
+                  "maxLength": 253
+                },
+                "off_site": {
+                  "type": "boolean"
+                },
+                "https": {
+                  "type": "boolean"
+                },
+                "path_digest": {
+                  "type": "string",
+                  "maxLength": 16
+                },
+                "integrity": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "host",
+                "off_site",
+                "https",
+                "path_digest",
+                "integrity"
+              ]
+            }
+          },
+          "scripts_total": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1000000
+          },
+          "inline_scripts": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1000000
+          },
+          "inline_script_digests": {
+            "type": "array",
+            "maxItems": 30,
+            "items": {
+              "type": "string",
+              "maxLength": 64
+            }
+          },
+          "script_patterns": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "code_from_text": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 1000000
+              },
+              "long_encoded_text": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 1000000
+              },
+              "text_from_codes": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 1000000
+              },
+              "script_injection": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 1000000
+              },
+              "hidden_frame": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 1000000
+              },
+              "input_listener": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 1000000
+              },
+              "card_field_words": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 1000000
+              },
+              "miner_words": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 1000000
+              }
+            },
+            "required": [
+              "code_from_text",
+              "long_encoded_text",
+              "text_from_codes",
+              "script_injection",
+              "hidden_frame",
+              "input_listener",
+              "card_field_words",
+              "miner_words"
+            ]
+          },
+          "event_handlers": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1000000
+          },
+          "forms": {
+            "type": "array",
+            "maxItems": 20,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "method": {
+                  "type": "string",
+                  "maxLength": 5,
+                  "enum": [
+                    "GET",
+                    "POST",
+                    "OTHER"
+                  ]
+                },
+                "target": {
+                  "type": "string",
+                  "maxLength": 9,
+                  "enum": [
+                    "same_site",
+                    "off_site",
+                    "insecure",
+                    "script"
+                  ]
+                },
+                "target_host": {
+                  "type": "string",
+                  "maxLength": 253
+                },
+                "fields": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 1000000
+                },
+                "password_fields": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 1000000
+                },
+                "card_fields": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 1000000
+                }
+              },
+              "required": [
+                "method",
+                "target",
+                "fields",
+                "password_fields",
+                "card_fields"
+              ]
+            }
+          },
+          "forms_total": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1000000
+          },
+          "frames": {
+            "type": "array",
+            "maxItems": 20,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "host": {
+                  "type": "string",
+                  "maxLength": 253
+                },
+                "off_site": {
+                  "type": "boolean"
+                },
+                "hidden": {
+                  "type": "boolean"
+                },
+                "sandboxed": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "off_site",
+                "hidden",
+                "sandboxed"
+              ]
+            }
+          },
+          "frames_total": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1000000
+          },
+          "hidden_links": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "total": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 1000000
+              },
+              "off_site": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 1000000
+              }
+            },
+            "required": [
+              "total",
+              "off_site"
+            ]
+          },
+          "mixed_content": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1000000
+          },
+          "meta_refresh": {
+            "type": "boolean"
+          },
+          "technologies": {
+            "type": "array",
+            "maxItems": 20,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "product": {
+                  "type": "string",
+                  "maxLength": 40,
+                  "enum": [
+                    "angularjs",
+                    "apache",
+                    "bootstrap",
+                    "drupal",
+                    "iis",
+                    "jquery",
+                    "jquery-migrate",
+                    "jquery-ui",
+                    "joomla",
+                    "lodash",
+                    "magento",
+                    "moment",
+                    "nginx",
+                    "openssl",
+                    "php",
+                    "prestashop",
+                    "react",
+                    "shopify",
+                    "vue",
+                    "wix",
+                    "woocommerce",
+                    "wordpress"
+                  ]
+                },
+                "version": {
+                  "type": "string",
+                  "maxLength": 32
+                },
+                "source": {
+                  "type": "string",
+                  "maxLength": 16,
+                  "enum": [
+                    "generator",
+                    "header",
+                    "script_name"
+                  ]
+                }
+              },
+              "required": [
+                "product",
+                "source"
+              ]
+            }
+          }
+        },
+        "required": [
+          "schema",
+          "path",
+          "status",
+          "outcome",
+          "body_bytes",
+          "complete",
+          "security_headers",
+          "cookies",
+          "scripts",
+          "scripts_total",
+          "inline_scripts",
+          "inline_script_digests",
+          "script_patterns",
+          "event_handlers",
+          "forms",
+          "forms_total",
+          "frames",
+          "frames_total",
+          "hidden_links",
+          "mixed_content",
+          "meta_refresh",
+          "technologies"
+        ]
+      }
+    },
+    {
+      "key": "EXPOSURE",
+      "name": "Exposed files",
+      "assessment_class": "VERIFIED_NON_INTRUSIVE",
+      "operations": [
+        "WEB_EXPOSURE_CHECK"
+      ],
+      "live": true,
+      "adapter": "advanced_example.adapter",
+      "check": "advanced_example.checks:ExposureCheck",
+      "result_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "item": {
+            "type": "string",
+            "maxLength": 32,
+            "enum": [
+              "backup_archive",
+              "database_dump",
+              "directory_listing",
+              "environment_file",
+              "git_repository"
+            ]
+          },
+          "status": {
+            "type": "integer",
+            "minimum": 100,
+            "maximum": 599
+          },
+          "content_type": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "size": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740992
+          },
+          "signature_matched": {
+            "type": "boolean"
+          },
+          "exposed": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "item",
+          "status",
+          "signature_matched",
+          "exposed"
+        ]
+      }
+    },
+    {
+      "key": "EMAIL",
+      "name": "Email policies",
+      "assessment_class": "PUBLIC_PASSIVE",
+      "operations": [
+        "DNS_QUERY"
+      ],
+      "live": true,
+      "adapter": "advanced_example.adapter",
+      "check": "advanced_example.checks:EmailCheck",
+      "result_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 253
+          },
+          "type": {
+            "type": "string",
+            "maxLength": 5,
+            "enum": [
+              "A",
+              "AAAA",
+              "CNAME",
+              "NS",
+              "MX",
+              "TXT",
+              "CAA",
+              "SOA"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "maxLength": 10,
+            "enum": [
+              "present",
+              "no_records",
+              "nxdomain"
+            ]
+          },
+          "records": {
+            "type": "array",
+            "maxItems": 50,
+            "items": {
+              "type": "string",
+              "maxLength": 2048
+            }
+          }
+        },
+        "required": [
+          "name",
+          "type",
+          "status",
+          "records"
+        ]
+      }
+    }
+  ],
+  "run_order": [
+    "PAGE",
+    "EXPOSURE",
+    "EMAIL"
+  ],
+  "reference_products": [
+    "jquery",
+    "wordpress"
+  ],
+  "finding_rules": [
+    {
+      "key": "OUTDATED_SOFTWARE",
+      "check_type": "PAGE",
+      "category": "SOFTWARE_VULNERABILITY",
+      "default_severity": "MEDIUM",
+      "rule": "advanced_example.rules:OutdatedSoftwareRule"
+    },
+    {
+      "key": "SUSPICIOUS_PAGE",
+      "check_type": "PAGE",
+      "category": "EXPOSURE",
+      "default_severity": "MEDIUM",
+      "rule": "advanced_example.rules:SuspiciousPageRule"
+    },
+    {
+      "key": "EXPOSED_FILE",
+      "check_type": "EXPOSURE",
+      "category": "EXPOSURE",
+      "default_severity": "HIGH",
+      "rule": "advanced_example.rules:ExposedFileRule"
+    },
+    {
+      "key": "DMARC",
+      "check_type": "EMAIL",
+      "category": "DNS",
+      "default_severity": "MEDIUM",
+      "rule": "advanced_example.rules:DmarcRule"
+    }
+  ],
+  "storage": [
+    {
+      "kind": "page",
+      "version": 1,
+      "max_bytes": 16384,
+      "schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "summary",
+          "technologies",
+          "headers"
+        ],
+        "properties": {
+          "summary": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "status",
+              "complete",
+              "script_hosts",
+              "unprotected_script_hosts",
+              "hidden_frames",
+              "hidden_links",
+              "mixed_content",
+              "patterns",
+              "sensitive_form_hosts"
+            ],
+            "properties": {
+              "status": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 1000000
+              },
+              "complete": {
+                "type": "boolean"
+              },
+              "script_hosts": {
+                "type": "array",
+                "maxItems": 20,
+                "items": {
+                  "type": "string",
+                  "maxLength": 253
+                }
+              },
+              "unprotected_script_hosts": {
+                "type": "array",
+                "maxItems": 20,
+                "items": {
+                  "type": "string",
+                  "maxLength": 253
+                }
+              },
+              "hidden_frames": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 1000000
+              },
+              "hidden_links": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 1000000
+              },
+              "mixed_content": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 1000000
+              },
+              "patterns": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 1000000
+              },
+              "sensitive_form_hosts": {
+                "type": "array",
+                "maxItems": 10,
+                "items": {
+                  "type": "string",
+                  "maxLength": 253
+                }
+              }
+            }
+          },
+          "technologies": {
+            "type": "array",
+            "maxItems": 20,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "product",
+                "version"
+              ],
+              "properties": {
+                "product": {
+                  "type": "string",
+                  "maxLength": 40
+                },
+                "version": {
+                  "type": "string",
+                  "maxLength": 32
+                }
+              }
+            }
+          },
+          "headers": {
+            "type": "array",
+            "maxItems": 20,
+            "items": {
+              "type": "string",
+              "maxLength": 40
+            }
+          }
+        }
+      }
+    },
+    {
+      "kind": "exposed_backup_archive",
+      "version": 1,
+      "max_bytes": 16384,
+      "schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "item",
+          "status",
+          "exposed"
+        ],
+        "properties": {
+          "item": {
+            "type": "string",
+            "maxLength": 32
+          },
+          "status": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1000000
+          },
+          "exposed": {
+            "type": "boolean"
+          }
+        }
+      }
+    },
+    {
+      "kind": "exposed_database_dump",
+      "version": 1,
+      "max_bytes": 16384,
+      "schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "item",
+          "status",
+          "exposed"
+        ],
+        "properties": {
+          "item": {
+            "type": "string",
+            "maxLength": 32
+          },
+          "status": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1000000
+          },
+          "exposed": {
+            "type": "boolean"
+          }
+        }
+      }
+    },
+    {
+      "kind": "exposed_directory_listing",
+      "version": 1,
+      "max_bytes": 16384,
+      "schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "item",
+          "status",
+          "exposed"
+        ],
+        "properties": {
+          "item": {
+            "type": "string",
+            "maxLength": 32
+          },
+          "status": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1000000
+          },
+          "exposed": {
+            "type": "boolean"
+          }
+        }
+      }
+    },
+    {
+      "kind": "exposed_environment_file",
+      "version": 1,
+      "max_bytes": 16384,
+      "schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "item",
+          "status",
+          "exposed"
+        ],
+        "properties": {
+          "item": {
+            "type": "string",
+            "maxLength": 32
+          },
+          "status": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1000000
+          },
+          "exposed": {
+            "type": "boolean"
+          }
+        }
+      }
+    },
+    {
+      "kind": "exposed_git_repository",
+      "version": 1,
+      "max_bytes": 16384,
+      "schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "item",
+          "status",
+          "exposed"
+        ],
+        "properties": {
+          "item": {
+            "type": "string",
+            "maxLength": 32
+          },
+          "status": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1000000
+          },
+          "exposed": {
+            "type": "boolean"
+          }
+        }
+      }
+    },
+    {
+      "kind": "email_spf",
+      "version": 1,
+      "max_bytes": 16384,
+      "schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "present",
+          "policy"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 253
+          },
+          "present": {
+            "type": "boolean"
+          },
+          "policy": {
+            "type": "string",
+            "maxLength": 20
+          }
+        }
+      }
+    },
+    {
+      "kind": "email_dmarc",
+      "version": 1,
+      "max_bytes": 16384,
+      "schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "present",
+          "policy"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 253
+          },
+          "present": {
+            "type": "boolean"
+          },
+          "policy": {
+            "type": "string",
+            "maxLength": 20
+          }
+        }
+      }
+    },
+    {
+      "kind": "email_mta_sts",
+      "version": 1,
+      "max_bytes": 16384,
+      "schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "present",
+          "policy"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 253
+          },
+          "present": {
+            "type": "boolean"
+          },
+          "policy": {
+            "type": "string",
+            "maxLength": 20
+          }
+        }
+      }
+    },
+    {
+      "kind": "email_tls_rpt",
+      "version": 1,
+      "max_bytes": 16384,
+      "schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "present",
+          "policy"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 253
+          },
+          "present": {
+            "type": "boolean"
+          },
+          "policy": {
+            "type": "string",
+            "maxLength": 20
+          }
+        }
+      }
+    }
+  ],
+  "views": [
+    {
+      "key": "EMAIL",
+      "title": "Email",
+      "placement": "extension_page",
+      "provider": "advanced_example.views:EmailPage",
+      "reads": [
+        "email_spf",
+        "email_dmarc",
+        "email_mta_sts",
+        "email_tls_rpt"
+      ],
+      "order": 30,
+      "icon": "mail"
+    },
+    {
+      "key": "OVERVIEW",
+      "title": "Overview",
+      "placement": "extension_page",
+      "provider": "advanced_example.views:OverviewPage",
+      "reads": [
+        "exposed_backup_archive",
+        "exposed_database_dump",
+        "exposed_directory_listing",
+        "exposed_environment_file",
+        "exposed_git_repository"
+      ],
+      "order": 10,
+      "icon": "shield"
+    },
+    {
+      "key": "WEBSITE",
+      "title": "Website",
+      "placement": "extension_page",
+      "provider": "advanced_example.views:WebsitePage",
+      "reads": [
+        "page"
+      ],
+      "order": 20,
+      "icon": "globe"
+    },
+    {
+      "key": "ASSET",
+      "title": "Website and email",
+      "placement": "asset_tab",
+      "provider": "advanced_example.views:AssetTab",
+      "reads": [
+        "page",
+        "exposed_backup_archive",
+        "exposed_database_dump",
+        "exposed_directory_listing",
+        "exposed_environment_file",
+        "exposed_git_repository"
+      ]
+    },
+    {
+      "key": "CARD",
+      "title": "Website checks",
+      "placement": "dashboard_card",
+      "provider": "advanced_example.views:SummaryCard",
+      "reads": []
+    }
+  ],
+  "modules": [
+    {
+      "key": "WEBSITE",
+      "name": "Website",
+      "description": "Reads facts about the home page and looks for exposed files.",
+      "default": true,
+      "checks": [
+        "PAGE",
+        "EXPOSURE"
+      ],
+      "views": [
+        "WEBSITE"
+      ]
+    },
+    {
+      "key": "EMAIL",
+      "name": "Email",
+      "description": "Looks up the domain's email policies.",
+      "default": true,
+      "checks": [
+        "EMAIL"
+      ],
+      "views": [
+        "EMAIL"
+      ]
+    }
+  ]
+}

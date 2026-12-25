@@ -21,6 +21,13 @@ A fixture file is what SafeClick's executor would return for each operation the 
                     "result_code": "ok", "data": {...}}]}
 
 A response matches a planned operation when its `operation` equals the request's `to_dict()` exactly.
+
+Since SDK 1.4.0 a fixture may also hold (both optional):
+
+    "schedule": "daily" | "weekly" | "monthly" | "off"      what views see in `context.checks` (default daily)
+    "reference": {"version": "2026-12", "age_days": 3, "products": ["jquery"],
+                  "flaws": [{"product", "affected_from", "affected_before", "fixed_version", "severity", "link_id"}]}
+                                                            the known-flaws set rules read (default: none)
 """
 
 from __future__ import annotations
@@ -34,6 +41,8 @@ from pathlib import Path
 
 from ..manifest import Manifest, ManifestError, load_manifest
 from ..operations import OperationError, OperationRequest
+from ..reference import MAX_PRODUCTS, PRODUCT_PATTERN, KnownFlaw
+from ..status import SCHEDULES
 
 FIXTURE_FORMAT = "safeclick-fixtures/1"
 MAX_FIXTURE_BYTES = 2 * 1024 * 1024
@@ -192,10 +201,45 @@ class FixtureResponse:
 
 
 @dataclass(frozen=True)
+class FixtureReference:
+    version: str
+    age_days: int
+    products: tuple[str, ...]
+    flaws: tuple[KnownFlaw, ...]
+
+
+def _reference(value, where: str) -> FixtureReference:
+    if not isinstance(value, dict) or set(value) != {"version", "age_days", "products", "flaws"}:
+        raise ProjectError(f"{where}: reference has exactly version, age_days, products and flaws")
+    if not isinstance(value["version"], str) or not 1 <= len(value["version"]) <= 40:
+        raise ProjectError(f"{where}: reference.version is a string of 1-40 characters")
+    if type(value["age_days"]) is not int or not 0 <= value["age_days"] <= 3650:
+        raise ProjectError(f"{where}: reference.age_days is a number of days")
+    products = value["products"]
+    if not isinstance(products, list) or len(products) > MAX_PRODUCTS or not all(
+        isinstance(p, str) and PRODUCT_PATTERN.fullmatch(p) for p in products
+    ):
+        raise ProjectError(f"{where}: reference.products is a list of product ids")
+    if not isinstance(value["flaws"], list):
+        raise ProjectError(f"{where}: reference.flaws is a list")
+    flaws = []
+    for index, item in enumerate(value["flaws"]):
+        try:
+            flaws.append(KnownFlaw(**item))
+        except (TypeError, ValueError) as error:
+            raise ProjectError(f"{where}: reference.flaws[{index}]: {error}") from None
+        if flaws[-1].product not in products:
+            raise ProjectError(f"{where}: reference.flaws[{index}]: its product isn't in reference.products")
+    return FixtureReference(value["version"], value["age_days"], tuple(products), tuple(flaws))
+
+
+@dataclass(frozen=True)
 class Fixture:
     name: str
     asset: FixtureAsset
     responses: tuple[FixtureResponse, ...]
+    schedule: str = "daily"
+    reference: FixtureReference | None = None
 
     def response_for(self, request: OperationRequest) -> FixtureResponse | None:
         wanted = request.to_dict()
@@ -219,7 +263,7 @@ def load_fixture(path: str | Path) -> Fixture:
         raise ProjectError(f"{where}: not JSON ({error})") from None
     if not isinstance(data, dict) or data.get("format") != FIXTURE_FORMAT:
         raise ProjectError(f"{where}: not a {FIXTURE_FORMAT} file")
-    unknown = sorted(set(data) - {"format", "asset", "responses", "description"})
+    unknown = sorted(set(data) - {"format", "asset", "responses", "description", "schedule", "reference"})
     if unknown:
         raise ProjectError(f"{where}: unknown key {unknown[0]!r}")
     asset = data.get("asset")
@@ -230,6 +274,10 @@ def load_fixture(path: str | Path) -> Fixture:
     verified = asset.get("verified", True)
     if not isinstance(verified, bool):
         raise ProjectError(f"{where}: asset.verified is true or false")
+    schedule = data.get("schedule", "daily")
+    if schedule not in SCHEDULES:
+        raise ProjectError(f"{where}: schedule is one of {sorted(SCHEDULES)}")
+    reference = _reference(data["reference"], where) if "reference" in data else None
     responses = data.get("responses", [])
     if not isinstance(responses, list) or len(responses) > MAX_FIXTURE_RESPONSES:
         raise ProjectError(f"{where}: responses is a list of at most {MAX_FIXTURE_RESPONSES}")
@@ -247,4 +295,4 @@ def load_fixture(path: str | Path) -> Fixture:
         if any(r.operation == operation for r in parsed):
             raise ProjectError(f"{at}: a second response for the same operation")
         parsed.append(FixtureResponse(operation, item["result_code"], item["data"]))
-    return Fixture(path.stem, FixtureAsset(asset["asset_type"], asset["identifier"], verified), tuple(parsed))
+    return Fixture(path.stem, FixtureAsset(asset["asset_type"], asset["identifier"], verified), tuple(parsed), schedule, reference)

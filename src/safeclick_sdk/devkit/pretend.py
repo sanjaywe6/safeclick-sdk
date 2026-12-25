@@ -10,7 +10,9 @@ fixture files (see `project.load_fixture`). Each step mirrors SafeClick's code p
   2. `Check.plan()` in a bounded thread (1 s); at most 20 requests, each `OperationRequest`, each at most 2048 bytes as
      JSON; otherwise the job fails `extension_plan_rejected`.
   3. Each request: its kind must be one the manifest declares for the check type and its `target_host` must be the
-     asset's host; otherwise the job is cancelled `extension_policy_denied` (nothing further runs).
+     asset's host; since 1.4.0 it must also pass `operations.request_problem` (names below the host, page paths,
+     exposure items) and the whole plan `operations.requests_problem` (caps). Otherwise the job is cancelled
+     `extension_policy_denied` (nothing further runs).
   4. The response: from the fixture (default) or from the extension's own adapter run as SafeClick's simulated executor
      runs it (`--adapter`: the adapter file loaded on its own, `run(request, limits, None)`). Its result code must be
      one of ok, no_records, timeout, executor_rejected; timeout and executor_rejected carry `{}`; data must match the
@@ -25,8 +27,13 @@ fixture files (see `project.load_fixture`). Each step mirrors SafeClick's code p
      proposes something invalid (more than 20 findings, a severity SafeClick doesn't have, a category other than
      the one it declares) is skipped. Findings are opened, kept, resolved and reopened by dedupe key
      (`<extension>.<RULE>#<dedupe_key>`).
-  9. Views render with the stored records of the kinds they `read` (newest first, at most 500) and must pass
-     `view_problems()`.
+  9. Views render with the stored records of the kinds they `read` (newest first, at most 500; the newest record of
+     every kind and asset always first in line) and must pass `view_problems()`.
+
+Live mode (`run --live`, since 1.4.0): only check types that declare `"live": true` run, and not those of
+`operations.LIVE_REFUSED_KINDS`, which SafeClick doesn't run live yet. The adapter gets `net`, whose one
+callable answers with the fixture's response, which must have the documented shape (`safeclick_sdk.shapes`). Nothing
+here opens a connection.
 
 Unlike SafeClick, the pretend Core TELLS the developer why something was refused (exception text, schema problems).
 Where SafeClick's behaviour depends on its server state (organisation settings, schedules, retries, accepted risks)
@@ -42,7 +49,7 @@ import sys
 import threading
 import traceback
 import uuid
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import datetime, timedelta, timezone
 from types import MappingProxyType
 from typing import Callable
@@ -50,12 +57,16 @@ from urllib.parse import urlsplit
 
 from ..checks import AssetSnapshot, Check, CheckContext, CheckLimits, Observation
 from ..manifest import Manifest
-from ..operations import OperationRequest
+from ..operations import LIVE_REFUSED_KINDS, OperationRequest, request_problem, requests_problem
+from ..reference import MAX_AGE_DAYS, ReferenceData, reference_for
 from ..rules import FindingRule, ProposedFinding
 from ..schema import validate_value
+from ..shapes import RESULT_SHAPES
+from ..status import AssetInfo, CheckStatus
 from ..storage import MAX_RECORDS_PER_RUN, Record, RecordSet, StoredRecord, record_problems
 from ..views import ViewContext, ViewProvider, view_problems
 from ..vocabulary import SEVERITIES
+from .livefake import RecordingNet
 from .project import Fixture, Project, ProjectError, import_class
 
 # SafeClick's limits (kept equal to SafeClick's by its own tests).
@@ -219,6 +230,8 @@ class RunReport:
     records: list[StoredRecord] = field(default_factory=list)
     observations: dict = field(default_factory=dict)  # (asset id, check type) -> {key: data}
     problems: list[Problem] = field(default_factory=list)
+    warnings: list[Problem] = field(default_factory=list)  # worth fixing, but SafeClick accepts it
+    live: bool = False
 
     @property
     def ok(self) -> bool:
@@ -229,7 +242,10 @@ class RunReport:
             return {"check_type": run.check_type, "status": run.status, "outcome": run.outcome, "planned": run.planned,
                     "operations": [vars(o) for o in run.operations]}
 
-        return {
+        extra = {"warnings": [str(w) for w in self.warnings]} if self.warnings else {}
+        if self.live:
+            extra["mode"] = "live"
+        return extra | {
             "extension": self.extension,
             "ok": self.ok,
             "problems": [str(p) for p in self.problems],
@@ -260,16 +276,20 @@ def _thaw(value):
 class PretendCore:
     """One pretend SafeClick organisation with the extension installed. Feed it scenarios in order with `run()`."""
 
-    def __init__(self, project: Project, *, enable=(), use_adapter: bool = False):
+    def __init__(self, project: Project, *, enable=(), use_adapter: bool = False, live: bool = False, disable=()):
         self.project = project
         self.manifest: Manifest = project.require_manifest()
-        self.use_adapter = use_adapter
+        self.live = live
+        self.mode = "live" if live else "simulated"
+        self.use_adapter = use_adapter or live
         known = {m.key for m in self.manifest.modules}
-        unknown = sorted(set(enable) - known)
+        unknown = sorted((set(enable) | set(disable)) - known)
         if unknown:
-            raise ProjectError(f"--enable: no module {unknown[0]!r} (modules: {sorted(known) or 'none'})")
-        self.enabled = {m.key for m in self.manifest.modules if m.default} | set(enable)
-        self.report = RunReport(self.manifest.id)
+            raise ProjectError(f"--{'enable' if unknown[0] in enable else 'disable'}: no module {unknown[0]!r} (modules: {sorted(known) or 'none'})")
+        self.enabled = ({m.key for m in self.manifest.modules if m.default} | set(enable)) - set(disable)
+        self.report = RunReport(self.manifest.id, live=live)
+        self._status: dict[tuple[str, str], CheckStatus] = {}
+        self._schedules: dict[str, str] = {}
         self._observations: dict[tuple[str, str], dict[str, dict]] = {}
         self._records: list[dict] = []
         self._findings: dict[tuple[str, str], FindingState] = {}
@@ -334,9 +354,22 @@ class PretendCore:
         if self.use_adapter:
             module = self._adapter(spec)
             limits = {"deadline_seconds": max(0.5, OPERATION_DEADLINE_SECONDS - 0.5), "max_result_bytes": MAX_RESULT_BYTES}
+            net = None
+            if self.live:
+                found = fixture.response_for(request)
+                if found is None:
+                    self.problem(where, f"no fixture response in {fixture.name}.json for {json.dumps(request.to_dict(), sort_keys=True)}")
+                    return "executor_failed", {}, "net"
+                bad = validate_value(RESULT_SHAPES[request.kind], dict(found.data)) if found.result_code in SUCCESS_CODES else []
+                if bad:
+                    self.problem(where, "SafeClick's network code answers in the documented shape; this fixture doesn't: " + "; ".join(bad[:5]))
+                    return "executor_failed", {}, "net"
+                net = RecordingNet(request.kind, {"result_code": found.result_code, "data": found.data})
             try:
-                output = _bounded(lambda: module.run(json.loads(json.dumps(request.to_dict())), dict(limits), None),
+                output = _bounded(lambda: module.run(json.loads(json.dumps(request.to_dict())), dict(limits), net.mapping() if net else None),
                                   OPERATION_DEADLINE_SECONDS)
+                if net is not None and not net.calls:
+                    raise _CallFailed("error", "ignored net and answered by itself; a live result must come from net")
             except _CallFailed as failure:
                 code = "executor_timeout" if failure.kind == "timeout" else "executor_failed"
                 self.problem(where, f"the adapter {failure.detail.strip()} ({code})")
@@ -356,7 +389,7 @@ class PretendCore:
             if size > MAX_RESULT_BYTES:
                 self.problem(where, f"the adapter's data is {size} bytes, more than {MAX_RESULT_BYTES} (executor_failed)")
                 return "executor_failed", {}, "adapter"
-            source = "adapter"
+            source = "net" if self.live else "adapter"
         else:
             found = fixture.response_for(request)
             if found is None:
@@ -435,7 +468,7 @@ class PretendCore:
                 return None
         return observations, records
 
-    def _store(self, asset: AssetSnapshot, check_type: str, observations, records, now: str) -> tuple[int, int]:
+    def _store(self, asset: AssetSnapshot, check_type: str, observations, records, now: str, where: str) -> tuple[int, int]:
         current = self._observations.setdefault((asset.id, check_type), {})
         for observation in observations:
             data = json.loads(json.dumps(dict(observation.data)))
@@ -451,6 +484,11 @@ class PretendCore:
             series = [r for r in self._records if (r["kind"], r["asset_id"], r["version"]) == (record.kind, asset.id, kind.version)]
             newest = max(series, key=lambda r: r["observed_at"]) if series else None
             if newest is not None and now <= newest["last_observed_at"]:
+                if _canonical(newest["payload"]) != _canonical(payload):
+                    warning = Problem(where, f"a second {record.kind!r} record for the same asset in one run: SafeClick keeps only the "
+                                             "first. Put everything one run finds in one record, or use another kind")
+                    if str(warning) not in {str(w) for w in self.report.warnings}:
+                        self.report.warnings.append(warning)
                 continue
             if newest is not None and _canonical(newest["payload"]) == _canonical(payload):
                 newest["last_observed_at"], newest["seen_count"] = now, newest["seen_count"] + 1
@@ -463,6 +501,10 @@ class PretendCore:
         where = f"{fixture.name}: {spec.key}"
         if asset.asset_type not in self.manifest.asset_types:
             return CheckRun(spec.key, "skipped", "asset_type_not_covered")
+        if self.live and not spec.live:
+            return CheckRun(spec.key, "skipped", "extension_check_not_live")
+        if self.live and set(spec.operations) <= LIVE_REFUSED_KINDS:
+            return CheckRun(spec.key, "skipped", "live_kind_refused")
         host = host_for(asset.asset_type, asset.identifier)
         if not host:
             self.problem(where, f"the pretend Core runs checks on host-named assets only ({', '.join(sorted(HOST_ASSET_TYPES))})")
@@ -471,7 +513,7 @@ class PretendCore:
             return CheckRun(spec.key, "blocked", "asset_not_verified")
         check = import_class(spec.check, Check)()
         snapshot = AssetSnapshot(id=asset.id, asset_type=asset.asset_type, identifier=host, verified=asset.verified)
-        context = CheckContext(organisation_id=DEV_ORGANISATION, asset=snapshot, mode="simulated",
+        context = CheckContext(organisation_id=DEV_ORGANISATION, asset=snapshot, mode=self.mode,
                                limits=CheckLimits(max_operations=MAX_OPERATIONS))
         try:
             requests = _bounded(lambda: check.plan(snapshot, context), PLAN_SECONDS)
@@ -489,6 +531,11 @@ class PretendCore:
                                     "bytes (extension_plan_rejected)")
                 return CheckRun(spec.key, "failed", "extension_plan_rejected")
         run = CheckRun(spec.key, "completed", "completed", planned=len(requests))
+        over = requests_problem(requests)
+        if over:
+            self.problem(where, f"{over} (extension_policy_denied: the job is cancelled)")
+            run.status, run.outcome = "cancelled", "extension_policy_denied"
+            return run
         succeeded = failed = 0
         for index, request in enumerate(requests):
             at = f"{where} operation {index + 1} ({request.kind})"
@@ -498,6 +545,11 @@ class PretendCore:
                 self.problem(at, f"{reason} (extension_policy_denied: the job is cancelled)")
                 run.status, run.outcome = "cancelled", "extension_policy_denied"
                 return run
+            refused = request_problem(request)
+            if refused:
+                self.problem(at, f"{refused} (extension_policy_denied: the job is cancelled)")
+                run.status, run.outcome = "cancelled", "extension_policy_denied"
+                return run
             code, data, source = self._respond(spec, request, fixture, at)
             result = OperationResult(request.to_dict(), source, code)
             if code in SUCCESS_CODES:
@@ -505,7 +557,7 @@ class PretendCore:
                 if parsed is None:
                     code = result.result_code = "invalid_response"
                 else:
-                    result.observations, result.records = self._store(asset, spec.key, parsed[0], parsed[1], now)
+                    result.observations, result.records = self._store(asset, spec.key, parsed[0], parsed[1], now, at)
             run.operations.append(result)
             if code in SUCCESS_CODES:
                 succeeded += 1
@@ -519,14 +571,24 @@ class PretendCore:
 
     # ------------------------------------------------------------------------------------------------------ rules
 
-    def _evaluate(self, asset: AssetSnapshot, now: str, changes: list) -> None:
+    def _reference(self, fixture: Fixture, now: str) -> ReferenceData:
+        """The known-flaws data of the manifest's declared products, from the fixture's set (none: missing)."""
+        declared, found = self.manifest.reference_products, fixture.reference
+        if found is None:
+            return reference_for(declared, status="missing")
+        published = datetime.strptime(now, "%Y-%m-%dT%H:%M:%SZ") - timedelta(days=found.age_days)
+        return reference_for(declared, status="current" if found.age_days <= MAX_AGE_DAYS else "old", version=found.version,
+                             published_at=_stamp(published), covered=found.products, flaws=found.flaws)
+
+    def _evaluate(self, asset: AssetSnapshot, now: str, changes: list, fixture: Fixture) -> None:
         for spec in self.manifest.finding_rules:
             current = self._observations.get((asset.id, spec.check_type))
             if not current or not self.check_on(spec.check_type):
                 continue
             where = f"rule {spec.key} on {asset.identifier}"
             evidence = tuple(Observation(key=k, data=v["data"], confidence=v["confidence"]) for k, v in sorted(current.items()))
-            context = CheckContext(organisation_id=DEV_ORGANISATION, asset=asset, mode="simulated")
+            reference = self._reference(fixture, now)
+            context = CheckContext(organisation_id=DEV_ORGANISATION, asset=asset, mode=self.mode, now=now, reference=reference)
             try:
                 rule = import_class(spec.rule, FindingRule)()
                 proposals = _bounded(lambda: rule.evaluate(evidence, context), RULE_SECONDS)
@@ -564,6 +626,8 @@ class PretendCore:
                         changes.append((finding_id, "reopened"))
                     found.status, found.last_seen, found.title = "open", now, proposal.title
                     found.description, found.severity, found.evidence = proposal.description, proposal.severity, proposal.evidence_reference
+            if reference.incomplete:  # not assessed is not "no flaws": nothing is resolved
+                continue
             for (asset_id, finding_id), found in self._findings.items():
                 if asset_id == asset.id and found.rule == rule_id and found.status == "open" and finding_id not in proposed:
                     found.status = "resolved"
@@ -571,12 +635,47 @@ class PretendCore:
 
     # ------------------------------------------------------------------------------------------------------ views
 
-    def record_set(self, kinds, asset_id: str | None) -> RecordSet:
+    def select_records(self, kinds, asset_id: str | None) -> tuple[RecordSet, bool]:
+        """(records, limited) as SafeClick loads them: the newest of every kind and asset first, then older history up to
+        the limit. `limited` is True when even the newest ones didn't all fit."""
         rows = [r for r in self._records if r["kind"] in set(kinds) and (asset_id is None or r["asset_id"] == asset_id)]
         rows.sort(key=lambda r: r["observed_at"], reverse=True)
+        newest, older, seen = [], [], set()
+        for row in rows:
+            series = (row["kind"], row["asset_id"])
+            (older if series in seen else newest).append(row)
+            seen.add(series)
+        limited = len(newest) > MAX_LOADED_RECORDS
+        rows = (newest + older)[:MAX_LOADED_RECORDS]
+        return self._as_records(rows), limited
+
+    def record_set(self, kinds, asset_id: str | None) -> RecordSet:
+        return self.select_records(kinds, asset_id)[0]
+
+    def _as_records(self, rows) -> RecordSet:
         return RecordSet(StoredRecord(kind=r["kind"], version=r["version"], asset_id=r["asset_id"], observed_at=r["observed_at"],
                                       payload=r["payload"], last_observed_at=r["last_observed_at"], seen_count=r["seen_count"],
-                                      simulated=True) for r in rows[:MAX_LOADED_RECORDS])
+                                      simulated=not self.live) for r in rows)
+
+    def check_statuses(self, asset_id: str | None) -> tuple[CheckStatus, ...]:
+        out = []
+        for asset in self._assets.values():
+            if (asset_id is not None and asset.id != asset_id) or asset.asset_type not in self.manifest.asset_types:
+                continue
+            for spec in self.manifest.check_types:
+                found = self._status.get((asset.id, spec.key)) or CheckStatus(asset.id, spec.key, simulated=not self.live)
+                on = self.check_on(spec.key)
+                out.append(replace(found, module_on=on, schedule=self._schedules.get(asset.id, "off") if on else "off"))
+        return tuple(out)
+
+    def _note_status(self, asset: AssetSnapshot, run: CheckRun, now: str) -> None:
+        if run.status == "skipped":
+            return
+        before = self._status.get((asset.id, run.check_type))
+        success = now if run.status in ("completed", "partially_completed") else (before.last_success_at if before else "")
+        self._status[(asset.id, run.check_type)] = CheckStatus(
+            asset.id, run.check_type, last_attempt_at=now, last_success_at=success, last_result=run.outcome, simulated=not self.live,
+            last_failed=run.status not in ("completed", "partially_completed"))
 
     def render_view(self, view, asset: AssetSnapshot | None, now: str) -> ViewRender:
         where = f"view {view.key}" + (f" on {asset.identifier}" if asset else "")
@@ -587,9 +686,13 @@ class PretendCore:
             out.problems = [str(error)]
             self.problem(where, str(error))
             return out
+        records, limited = self.select_records(view.reads, asset.id if asset else None)
+        infos = tuple(AssetInfo(a.id, a.identifier, a.asset_type) for a in self._assets.values() if a.asset_type in self.manifest.asset_types)
         context = ViewContext(organisation_id=DEV_ORGANISATION, extension_id=self.manifest.id, view_key=view.key,
-                              placement=view.placement, now=now, records=self.record_set(view.reads, asset.id if asset else None),
-                              asset=asset)
+                              placement=view.placement, now=now, records=records, asset=asset,
+                              checks=self.check_statuses(asset.id if asset else None),
+                              assets=infos if view.placement == "extension_page" else (), records_limited=limited,
+                              simulated=not self.live)
         try:
             data = _bounded(lambda: provider.render(context), VIEW_SECONDS)
         except _CallFailed as failure:
@@ -623,6 +726,7 @@ class PretendCore:
     def run(self, fixture: Fixture, now: str) -> ScenarioRun:
         asset = self.asset(fixture)
         scenario = ScenarioRun(fixture.name, now, asset)
+        self._schedules[asset.id] = fixture.schedule
         by_key = {c.key: c for c in self.manifest.check_types}
         order = [k for k in self.manifest.run_order if k in by_key] or list(by_key)
         for key in order:
@@ -634,7 +738,8 @@ class PretendCore:
             except ProjectError as error:
                 self.problem(f"{fixture.name}: {key}", str(error))
                 scenario.checks.append(CheckRun(key, "failed", "invalid_target"))
-        self._evaluate(asset, now, scenario.finding_changes)
+            self._note_status(asset, scenario.checks[-1], now)
+        self._evaluate(asset, now, scenario.finding_changes, fixture)
         self.report.scenarios.append(scenario)
         return scenario
 
@@ -653,12 +758,12 @@ def times(count: int, now: datetime | None = None, step: timedelta = timedelta(h
 
 
 def run_project(project: Project, fixtures: list[Fixture], *, enable=(), use_adapter: bool = False,
-                now: datetime | None = None) -> RunReport:
+                now: datetime | None = None, live: bool = False, disable=()) -> RunReport:
     """Run `fixtures` in order (one hour apart, the last at `now`) through a fresh pretend Core."""
     from .project import imported
 
     with imported(project):
-        core = PretendCore(project, enable=enable, use_adapter=use_adapter)
+        core = PretendCore(project, enable=enable, use_adapter=use_adapter, live=live, disable=disable)
         stamps = times(len(fixtures), now)
         for fixture, stamp in zip(fixtures, stamps):
             core.run(fixture, stamp)

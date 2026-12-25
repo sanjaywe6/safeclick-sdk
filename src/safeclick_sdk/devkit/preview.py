@@ -331,11 +331,18 @@ def views_page(report, manifest, *, theme: str) -> str:
         parts.append('<div class="pv-problems" role="status"><p><strong>The pretend SafeClick found problems:</strong></p><ul>'
                      + "".join(f"<li>{e(p)}</li>" for p in report.problems[:50]) + "</ul></div>")
     assets = {s.asset.id: s.asset for s in report.scenarios if s.asset}
+    if report.warnings:
+        parts.append('<div class="pv-problems" role="status"><p><strong>Warnings:</strong></p><ul>'
+                     + "".join(f"<li>{e(w)}</li>" for w in report.warnings[:50]) + "</ul></div>")
     titles = {v.key: v.title for v in manifest.views}
+    order = {v.key: index for index, v in enumerate(manifest.pages)}
+    shown = {r.view for r in report.views}
+    pages = [v for v in manifest.pages if v.key in shown]
     if not report.views:
         parts.append('<p class="pv-meta">No views to show (none declared, or their modules are off).</p>')
     cards = []
-    for render in report.views:
+    # The extension's pages come first, in the order SafeClick's navigation gives them.
+    for render in sorted(report.views, key=lambda r: (r.placement != "extension_page", order.get(r.view, 0))):
         body = render_view(render.data) if render.data is not None else f'<p role="status" class="unavailable">{e(VIEW_UNAVAILABLE)}</p>'
         if render.placement == "asset_tab":
             asset = assets.get(render.asset_id)
@@ -346,7 +353,13 @@ def views_page(report, manifest, *, theme: str) -> str:
         elif render.placement == "dashboard_card":
             cards.append(section_card(titles[render.view], f"From {manifest.name}", body))
         else:
-            parts.append(f'<p class="pv-meta">Extension page {e(render.view)}</p>' + section_card(titles[render.view], "", body))
+            nav = ""
+            if len(pages) > 1:
+                nav = f'<nav class="pv-pages" aria-label="{e(manifest.name)} pages">' + "".join(
+                    f'<a href="#page-{e(v.key)}"' + (' aria-current="page"' if v.key == render.view else "") + f">{e(v.title)}</a>"
+                    for v in pages) + "</nav>"
+            parts.append(f'<div id="page-{e(render.view)}"><p class="pv-meta">Extension page {e(render.view)}</p>{nav}'
+                         + section_card(titles[render.view], "", body) + "</div>")
     if cards:
         parts.append('<p class="pv-meta">Dashboard cards</p><div class="pv-grid two">' + "".join(cards) + "</div>")
     return page(f"{manifest.name} — preview", "".join(parts), theme=theme, path="/")

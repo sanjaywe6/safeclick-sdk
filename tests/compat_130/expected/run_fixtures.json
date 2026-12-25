@@ -1,0 +1,1086 @@
+{
+ "extension": "compat_130",
+ "findings": [
+  {
+   "asset_id": "827f4725-960c-5b47-bdb8-901cc3ed1d5e",
+   "category": "EXPOSURE",
+   "description": "The home page runs several scripts on example.com.",
+   "evidence": "page:scripts",
+   "first_seen": "2026-12-22T11:00:00Z",
+   "id": "compat_130.MANY_SCRIPTS#ManyScripts",
+   "last_seen": "2026-12-22T12:00:00Z",
+   "rule": "compat_130.MANY_SCRIPTS",
+   "severity": "INFORMATIONAL",
+   "status": "open",
+   "title": "The home page runs several scripts"
+  },
+  {
+   "asset_id": "827f4725-960c-5b47-bdb8-901cc3ed1d5e",
+   "category": "DNS",
+   "description": "The name has no address on example.com.",
+   "evidence": "dns:a",
+   "first_seen": "2026-12-22T12:00:00Z",
+   "id": "compat_130.NO_ADDRESS#NoAddress",
+   "last_seen": "2026-12-22T12:00:00Z",
+   "rule": "compat_130.NO_ADDRESS",
+   "severity": "MEDIUM",
+   "status": "open",
+   "title": "The name has no address"
+  },
+  {
+   "asset_id": "827f4725-960c-5b47-bdb8-901cc3ed1d5e",
+   "category": "CONFIGURATION",
+   "description": "The home page has no content policy on example.com.",
+   "evidence": "page:home",
+   "first_seen": "2026-12-22T11:00:00Z",
+   "id": "compat_130.NO_CONTENT_POLICY#NoContentPolicy",
+   "last_seen": "2026-12-22T12:00:00Z",
+   "rule": "compat_130.NO_CONTENT_POLICY",
+   "severity": "LOW",
+   "status": "open",
+   "title": "The home page has no content policy"
+  },
+  {
+   "asset_id": "827f4725-960c-5b47-bdb8-901cc3ed1d5e",
+   "category": "DNS",
+   "description": "The domain has no mail server on example.com.",
+   "evidence": "mail:mx",
+   "first_seen": "2026-12-22T11:00:00Z",
+   "id": "compat_130.NO_MAIL_SERVER#NoMailServer",
+   "last_seen": "2026-12-22T11:00:00Z",
+   "rule": "compat_130.NO_MAIL_SERVER",
+   "severity": "LOW",
+   "status": "resolved",
+   "title": "The domain has no mail server"
+  },
+  {
+   "asset_id": "827f4725-960c-5b47-bdb8-901cc3ed1d5e",
+   "category": "CONFIGURATION",
+   "description": "The domain has no SPF record on example.com.",
+   "evidence": "mail:spf",
+   "first_seen": "2026-12-22T12:00:00Z",
+   "id": "compat_130.NO_SPF#NoSpf",
+   "last_seen": "2026-12-22T12:00:00Z",
+   "rule": "compat_130.NO_SPF",
+   "severity": "MEDIUM",
+   "status": "open",
+   "title": "The domain has no SPF record"
+  },
+  {
+   "asset_id": "827f4725-960c-5b47-bdb8-901cc3ed1d5e",
+   "category": "CONFIGURATION",
+   "description": "The SPF record lets anyone send on example.com.",
+   "evidence": "mail:spf",
+   "first_seen": "2026-12-22T11:00:00Z",
+   "id": "compat_130.OPEN_SPF#OpenSpf",
+   "last_seen": "2026-12-22T11:00:00Z",
+   "rule": "compat_130.OPEN_SPF",
+   "severity": "HIGH",
+   "status": "resolved",
+   "title": "The SPF record lets anyone send"
+  },
+  {
+   "asset_id": "827f4725-960c-5b47-bdb8-901cc3ed1d5e",
+   "category": "OTHER",
+   "description": "The home page answers with an error on example.com.",
+   "evidence": "page:home",
+   "first_seen": "2026-12-22T11:00:00Z",
+   "id": "compat_130.PAGE_ERROR#PageError",
+   "last_seen": "2026-12-22T12:00:00Z",
+   "rule": "compat_130.PAGE_ERROR",
+   "severity": "MEDIUM",
+   "status": "open",
+   "title": "The home page answers with an error"
+  },
+  {
+   "asset_id": "827f4725-960c-5b47-bdb8-901cc3ed1d5e",
+   "category": "TLS_CERTIFICATE",
+   "description": "The certificate is self-issued on example.com.",
+   "evidence": "tls:certificate",
+   "first_seen": "2026-12-22T11:00:00Z",
+   "id": "compat_130.SELF_ISSUED#SelfIssued",
+   "last_seen": "2026-12-22T11:00:00Z",
+   "rule": "compat_130.SELF_ISSUED",
+   "severity": "HIGH",
+   "status": "resolved",
+   "title": "The certificate is self-issued"
+  },
+  {
+   "asset_id": "827f4725-960c-5b47-bdb8-901cc3ed1d5e",
+   "category": "CRYPTOGRAPHY",
+   "description": "The certificate key is short on example.com.",
+   "evidence": "tls:certificate",
+   "first_seen": "2026-12-22T11:00:00Z",
+   "id": "compat_130.SHORT_KEY#ShortKey",
+   "last_seen": "2026-12-22T11:00:00Z",
+   "rule": "compat_130.SHORT_KEY",
+   "severity": "MEDIUM",
+   "status": "resolved",
+   "title": "The certificate key is short"
+  },
+  {
+   "asset_id": "827f4725-960c-5b47-bdb8-901cc3ed1d5e",
+   "category": "DNS",
+   "description": "The name has only one address on example.com.",
+   "evidence": "dns:a",
+   "first_seen": "2026-12-22T11:00:00Z",
+   "id": "compat_130.SINGLE_ADDRESS#SingleAddress",
+   "last_seen": "2026-12-22T11:00:00Z",
+   "rule": "compat_130.SINGLE_ADDRESS",
+   "severity": "INFORMATIONAL",
+   "status": "resolved",
+   "title": "The name has only one address"
+  }
+ ],
+ "observations": [
+  {
+   "asset_id": "827f4725-960c-5b47-bdb8-901cc3ed1d5e",
+   "check_type": "DNS",
+   "current": {
+    "dns:a": {
+     "addresses": [],
+     "status": "nxdomain"
+    }
+   }
+  },
+  {
+   "asset_id": "827f4725-960c-5b47-bdb8-901cc3ed1d5e",
+   "check_type": "EMAIL",
+   "current": {
+    "mail:mx": {
+     "servers": [
+      "mail.example.com"
+     ]
+    },
+    "mail:spf": {
+     "spf": false,
+     "text": ""
+    }
+   }
+  },
+  {
+   "asset_id": "827f4725-960c-5b47-bdb8-901cc3ed1d5e",
+   "check_type": "HOME_PAGE",
+   "current": {
+    "page:home": {
+     "headers": [],
+     "status": 503,
+     "title": "Example"
+    },
+    "page:scripts": {
+     "digests": [
+      "1111111111111111111111111111111111111111111111111111111111111111",
+      "2222222222222222222222222222222222222222222222222222222222222222"
+     ]
+    }
+   }
+  },
+  {
+   "asset_id": "827f4725-960c-5b47-bdb8-901cc3ed1d5e",
+   "check_type": "TLS",
+   "current": {
+    "tls:certificate": {
+     "fingerprint": "abababababababababababababababababababababababababababababababab",
+     "issuer": "Example CA",
+     "key_bits": 2048,
+     "self_issued": false,
+     "subject": "example.com"
+    }
+   }
+  }
+ ],
+ "ok": true,
+ "problems": [],
+ "records": [
+  {
+   "asset_id": "827f4725-960c-5b47-bdb8-901cc3ed1d5e",
+   "kind": "tls_state",
+   "last_observed_at": "2026-12-22T12:00:00Z",
+   "observed_at": "2026-12-22T12:00:00Z",
+   "payload": {
+    "fingerprint": "abababababababababababababababababababababababababababababababab",
+    "issuer": "Example CA",
+    "key_bits": 2048,
+    "self_issued": false,
+    "subject": "example.com"
+   },
+   "seen_count": 1,
+   "version": 1
+  },
+  {
+   "asset_id": "827f4725-960c-5b47-bdb8-901cc3ed1d5e",
+   "kind": "mail_servers",
+   "last_observed_at": "2026-12-22T12:00:00Z",
+   "observed_at": "2026-12-22T12:00:00Z",
+   "payload": {
+    "servers": [
+     "mail.example.com"
+    ]
+   },
+   "seen_count": 1,
+   "version": 1
+  },
+  {
+   "asset_id": "827f4725-960c-5b47-bdb8-901cc3ed1d5e",
+   "kind": "mail_policy",
+   "last_observed_at": "2026-12-22T12:00:00Z",
+   "observed_at": "2026-12-22T12:00:00Z",
+   "payload": {
+    "spf": false,
+    "text": ""
+   },
+   "seen_count": 1,
+   "version": 2
+  },
+  {
+   "asset_id": "827f4725-960c-5b47-bdb8-901cc3ed1d5e",
+   "kind": "dns_state",
+   "last_observed_at": "2026-12-22T12:00:00Z",
+   "observed_at": "2026-12-22T12:00:00Z",
+   "payload": {
+    "addresses": [],
+    "status": "nxdomain"
+   },
+   "seen_count": 1,
+   "version": 1
+  },
+  {
+   "asset_id": "827f4725-960c-5b47-bdb8-901cc3ed1d5e",
+   "kind": "tls_state",
+   "last_observed_at": "2026-12-22T11:00:00Z",
+   "observed_at": "2026-12-22T11:00:00Z",
+   "payload": {
+    "fingerprint": "abababababababababababababababababababababababababababababababab",
+    "issuer": "Example CA",
+    "key_bits": 1024,
+    "self_issued": true,
+    "subject": "example.com"
+   },
+   "seen_count": 1,
+   "version": 1
+  },
+  {
+   "asset_id": "827f4725-960c-5b47-bdb8-901cc3ed1d5e",
+   "kind": "page_state",
+   "last_observed_at": "2026-12-22T11:00:00Z",
+   "observed_at": "2026-12-22T11:00:00Z",
+   "payload": {
+    "headers": [],
+    "status": 503,
+    "title": "Example"
+   },
+   "seen_count": 1,
+   "version": 1
+  },
+  {
+   "asset_id": "827f4725-960c-5b47-bdb8-901cc3ed1d5e",
+   "kind": "page_scripts",
+   "last_observed_at": "2026-12-22T11:00:00Z",
+   "observed_at": "2026-12-22T11:00:00Z",
+   "payload": {
+    "digests": [
+     "1111111111111111111111111111111111111111111111111111111111111111",
+     "2222222222222222222222222222222222222222222222222222222222222222"
+    ]
+   },
+   "seen_count": 1,
+   "version": 1
+  },
+  {
+   "asset_id": "827f4725-960c-5b47-bdb8-901cc3ed1d5e",
+   "kind": "mail_servers",
+   "last_observed_at": "2026-12-22T11:00:00Z",
+   "observed_at": "2026-12-22T11:00:00Z",
+   "payload": {
+    "servers": []
+   },
+   "seen_count": 1,
+   "version": 1
+  },
+  {
+   "asset_id": "827f4725-960c-5b47-bdb8-901cc3ed1d5e",
+   "kind": "mail_policy",
+   "last_observed_at": "2026-12-22T11:00:00Z",
+   "observed_at": "2026-12-22T11:00:00Z",
+   "payload": {
+    "spf": true,
+    "text": "v=spf1 +all"
+   },
+   "seen_count": 1,
+   "version": 2
+  },
+  {
+   "asset_id": "827f4725-960c-5b47-bdb8-901cc3ed1d5e",
+   "kind": "dns_state",
+   "last_observed_at": "2026-12-22T11:00:00Z",
+   "observed_at": "2026-12-22T11:00:00Z",
+   "payload": {
+    "addresses": [
+     "192.0.2.1"
+    ],
+    "status": "present"
+   },
+   "seen_count": 1,
+   "version": 1
+  },
+  {
+   "asset_id": "827f4725-960c-5b47-bdb8-901cc3ed1d5e",
+   "kind": "tls_state",
+   "last_observed_at": "2026-12-22T10:00:00Z",
+   "observed_at": "2026-12-22T10:00:00Z",
+   "payload": {
+    "fingerprint": "abababababababababababababababababababababababababababababababab",
+    "issuer": "Example CA",
+    "key_bits": 2048,
+    "self_issued": false,
+    "subject": "example.com"
+   },
+   "seen_count": 1,
+   "version": 1
+  },
+  {
+   "asset_id": "827f4725-960c-5b47-bdb8-901cc3ed1d5e",
+   "kind": "page_state",
+   "last_observed_at": "2026-12-22T10:00:00Z",
+   "observed_at": "2026-12-22T10:00:00Z",
+   "payload": {
+    "headers": [
+     "content-security-policy"
+    ],
+    "status": 200,
+    "title": "Example"
+   },
+   "seen_count": 1,
+   "version": 1
+  },
+  {
+   "asset_id": "827f4725-960c-5b47-bdb8-901cc3ed1d5e",
+   "kind": "page_scripts",
+   "last_observed_at": "2026-12-22T10:00:00Z",
+   "observed_at": "2026-12-22T10:00:00Z",
+   "payload": {
+    "digests": [
+     "1111111111111111111111111111111111111111111111111111111111111111"
+    ]
+   },
+   "seen_count": 1,
+   "version": 1
+  },
+  {
+   "asset_id": "827f4725-960c-5b47-bdb8-901cc3ed1d5e",
+   "kind": "mail_servers",
+   "last_observed_at": "2026-12-22T10:00:00Z",
+   "observed_at": "2026-12-22T10:00:00Z",
+   "payload": {
+    "servers": [
+     "mail.example.com"
+    ]
+   },
+   "seen_count": 1,
+   "version": 1
+  },
+  {
+   "asset_id": "827f4725-960c-5b47-bdb8-901cc3ed1d5e",
+   "kind": "mail_policy",
+   "last_observed_at": "2026-12-22T10:00:00Z",
+   "observed_at": "2026-12-22T10:00:00Z",
+   "payload": {
+    "spf": true,
+    "text": "v=spf1 mx -all"
+   },
+   "seen_count": 1,
+   "version": 2
+  },
+  {
+   "asset_id": "827f4725-960c-5b47-bdb8-901cc3ed1d5e",
+   "kind": "dns_state",
+   "last_observed_at": "2026-12-22T10:00:00Z",
+   "observed_at": "2026-12-22T10:00:00Z",
+   "payload": {
+    "addresses": [
+     "192.0.2.1",
+     "192.0.2.2"
+    ],
+    "status": "present"
+   },
+   "seen_count": 1,
+   "version": 1
+  }
+ ],
+ "scenarios": [
+  {
+   "asset": {
+    "asset_type": "DOMAIN",
+    "id": "827f4725-960c-5b47-bdb8-901cc3ed1d5e",
+    "identifier": "example.com",
+    "verified": true
+   },
+   "at": "2026-12-22T10:00:00Z",
+   "checks": [
+    {
+     "check_type": "DNS",
+     "operations": [
+      {
+       "observations": 1,
+       "records": 1,
+       "request": {
+        "kind": "DNS_QUERY",
+        "params": {
+         "record_type": "A"
+        },
+        "path": null,
+        "port": null,
+        "target_host": "example.com"
+       },
+       "result_code": "ok",
+       "source": "fixture"
+      }
+     ],
+     "outcome": "completed",
+     "planned": 1,
+     "status": "completed"
+    },
+    {
+     "check_type": "TLS",
+     "operations": [
+      {
+       "observations": 1,
+       "records": 1,
+       "request": {
+        "kind": "TLS_CERTIFICATE_FETCH",
+        "params": {},
+        "path": null,
+        "port": 443,
+        "target_host": "example.com"
+       },
+       "result_code": "ok",
+       "source": "fixture"
+      }
+     ],
+     "outcome": "completed",
+     "planned": 1,
+     "status": "completed"
+    },
+    {
+     "check_type": "EMAIL",
+     "operations": [
+      {
+       "observations": 1,
+       "records": 1,
+       "request": {
+        "kind": "DNS_QUERY",
+        "params": {
+         "record_type": "MX"
+        },
+        "path": null,
+        "port": null,
+        "target_host": "example.com"
+       },
+       "result_code": "ok",
+       "source": "fixture"
+      },
+      {
+       "observations": 1,
+       "records": 1,
+       "request": {
+        "kind": "DNS_QUERY",
+        "params": {
+         "record_type": "TXT"
+        },
+        "path": null,
+        "port": null,
+        "target_host": "example.com"
+       },
+       "result_code": "ok",
+       "source": "fixture"
+      }
+     ],
+     "outcome": "completed",
+     "planned": 2,
+     "status": "completed"
+    },
+    {
+     "check_type": "HOME_PAGE",
+     "operations": [
+      {
+       "observations": 2,
+       "records": 2,
+       "request": {
+        "kind": "WEB_PAGE_REQUEST",
+        "params": {},
+        "path": "/",
+        "port": 443,
+        "target_host": "example.com"
+       },
+       "result_code": "ok",
+       "source": "fixture"
+      }
+     ],
+     "outcome": "completed",
+     "planned": 1,
+     "status": "completed"
+    }
+   ],
+   "finding_changes": [],
+   "name": "a_healthy"
+  },
+  {
+   "asset": {
+    "asset_type": "DOMAIN",
+    "id": "827f4725-960c-5b47-bdb8-901cc3ed1d5e",
+    "identifier": "example.com",
+    "verified": true
+   },
+   "at": "2026-12-22T11:00:00Z",
+   "checks": [
+    {
+     "check_type": "DNS",
+     "operations": [
+      {
+       "observations": 1,
+       "records": 1,
+       "request": {
+        "kind": "DNS_QUERY",
+        "params": {
+         "record_type": "A"
+        },
+        "path": null,
+        "port": null,
+        "target_host": "example.com"
+       },
+       "result_code": "ok",
+       "source": "fixture"
+      }
+     ],
+     "outcome": "completed",
+     "planned": 1,
+     "status": "completed"
+    },
+    {
+     "check_type": "TLS",
+     "operations": [
+      {
+       "observations": 1,
+       "records": 1,
+       "request": {
+        "kind": "TLS_CERTIFICATE_FETCH",
+        "params": {},
+        "path": null,
+        "port": 443,
+        "target_host": "example.com"
+       },
+       "result_code": "ok",
+       "source": "fixture"
+      }
+     ],
+     "outcome": "completed",
+     "planned": 1,
+     "status": "completed"
+    },
+    {
+     "check_type": "EMAIL",
+     "operations": [
+      {
+       "observations": 1,
+       "records": 1,
+       "request": {
+        "kind": "DNS_QUERY",
+        "params": {
+         "record_type": "MX"
+        },
+        "path": null,
+        "port": null,
+        "target_host": "example.com"
+       },
+       "result_code": "ok",
+       "source": "fixture"
+      },
+      {
+       "observations": 1,
+       "records": 1,
+       "request": {
+        "kind": "DNS_QUERY",
+        "params": {
+         "record_type": "TXT"
+        },
+        "path": null,
+        "port": null,
+        "target_host": "example.com"
+       },
+       "result_code": "ok",
+       "source": "fixture"
+      }
+     ],
+     "outcome": "completed",
+     "planned": 2,
+     "status": "completed"
+    },
+    {
+     "check_type": "HOME_PAGE",
+     "operations": [
+      {
+       "observations": 2,
+       "records": 2,
+       "request": {
+        "kind": "WEB_PAGE_REQUEST",
+        "params": {},
+        "path": "/",
+        "port": 443,
+        "target_host": "example.com"
+       },
+       "result_code": "ok",
+       "source": "fixture"
+      }
+     ],
+     "outcome": "completed",
+     "planned": 1,
+     "status": "completed"
+    }
+   ],
+   "finding_changes": [
+    [
+     "compat_130.SINGLE_ADDRESS#SingleAddress",
+     "opened"
+    ],
+    [
+     "compat_130.SELF_ISSUED#SelfIssued",
+     "opened"
+    ],
+    [
+     "compat_130.SHORT_KEY#ShortKey",
+     "opened"
+    ],
+    [
+     "compat_130.NO_MAIL_SERVER#NoMailServer",
+     "opened"
+    ],
+    [
+     "compat_130.OPEN_SPF#OpenSpf",
+     "opened"
+    ],
+    [
+     "compat_130.PAGE_ERROR#PageError",
+     "opened"
+    ],
+    [
+     "compat_130.NO_CONTENT_POLICY#NoContentPolicy",
+     "opened"
+    ],
+    [
+     "compat_130.MANY_SCRIPTS#ManyScripts",
+     "opened"
+    ]
+   ],
+   "name": "b_problems"
+  },
+  {
+   "asset": {
+    "asset_type": "DOMAIN",
+    "id": "827f4725-960c-5b47-bdb8-901cc3ed1d5e",
+    "identifier": "example.com",
+    "verified": true
+   },
+   "at": "2026-12-22T12:00:00Z",
+   "checks": [
+    {
+     "check_type": "DNS",
+     "operations": [
+      {
+       "observations": 1,
+       "records": 1,
+       "request": {
+        "kind": "DNS_QUERY",
+        "params": {
+         "record_type": "A"
+        },
+        "path": null,
+        "port": null,
+        "target_host": "example.com"
+       },
+       "result_code": "ok",
+       "source": "fixture"
+      }
+     ],
+     "outcome": "completed",
+     "planned": 1,
+     "status": "completed"
+    },
+    {
+     "check_type": "TLS",
+     "operations": [
+      {
+       "observations": 1,
+       "records": 1,
+       "request": {
+        "kind": "TLS_CERTIFICATE_FETCH",
+        "params": {},
+        "path": null,
+        "port": 443,
+        "target_host": "example.com"
+       },
+       "result_code": "ok",
+       "source": "fixture"
+      }
+     ],
+     "outcome": "completed",
+     "planned": 1,
+     "status": "completed"
+    },
+    {
+     "check_type": "EMAIL",
+     "operations": [
+      {
+       "observations": 1,
+       "records": 1,
+       "request": {
+        "kind": "DNS_QUERY",
+        "params": {
+         "record_type": "MX"
+        },
+        "path": null,
+        "port": null,
+        "target_host": "example.com"
+       },
+       "result_code": "ok",
+       "source": "fixture"
+      },
+      {
+       "observations": 1,
+       "records": 1,
+       "request": {
+        "kind": "DNS_QUERY",
+        "params": {
+         "record_type": "TXT"
+        },
+        "path": null,
+        "port": null,
+        "target_host": "example.com"
+       },
+       "result_code": "ok",
+       "source": "fixture"
+      }
+     ],
+     "outcome": "completed",
+     "planned": 2,
+     "status": "completed"
+    },
+    {
+     "check_type": "HOME_PAGE",
+     "operations": [
+      {
+       "observations": 0,
+       "records": 0,
+       "request": {
+        "kind": "WEB_PAGE_REQUEST",
+        "params": {},
+        "path": "/",
+        "port": 443,
+        "target_host": "example.com"
+       },
+       "result_code": "timeout",
+       "source": "fixture"
+      }
+     ],
+     "outcome": "operations_failed",
+     "planned": 1,
+     "status": "failed"
+    }
+   ],
+   "finding_changes": [
+    [
+     "compat_130.NO_ADDRESS#NoAddress",
+     "opened"
+    ],
+    [
+     "compat_130.SINGLE_ADDRESS#SingleAddress",
+     "resolved"
+    ],
+    [
+     "compat_130.SELF_ISSUED#SelfIssued",
+     "resolved"
+    ],
+    [
+     "compat_130.SHORT_KEY#ShortKey",
+     "resolved"
+    ],
+    [
+     "compat_130.NO_MAIL_SERVER#NoMailServer",
+     "resolved"
+    ],
+    [
+     "compat_130.NO_SPF#NoSpf",
+     "opened"
+    ],
+    [
+     "compat_130.OPEN_SPF#OpenSpf",
+     "resolved"
+    ]
+   ],
+   "name": "c_partial"
+  }
+ ],
+ "views": [
+  {
+   "asset_id": "827f4725-960c-5b47-bdb8-901cc3ed1d5e",
+   "data": {
+    "blocks": [
+     {
+      "cards": [
+       {
+        "status": "warning",
+        "title": "Addresses",
+        "value": "0"
+       }
+      ],
+      "type": "summary_cards"
+     },
+     {
+      "columns": [
+       {
+        "key": "address",
+        "label": "Address"
+       }
+      ],
+      "rows": [],
+      "type": "table"
+     }
+    ],
+    "schema_version": 1
+   },
+   "placement": "asset_tab",
+   "problems": [],
+   "view": "DNS_TAB"
+  },
+  {
+   "asset_id": "827f4725-960c-5b47-bdb8-901cc3ed1d5e",
+   "data": {
+    "blocks": [
+     {
+      "items": [
+       {
+        "label": "Subject",
+        "value": "example.com"
+       },
+       {
+        "label": "Issuer",
+        "value": "Example CA"
+       },
+       {
+        "label": "Key",
+        "status": "good",
+        "value": "2048 bits"
+       }
+      ],
+      "title": "Certificate",
+      "type": "key_value"
+     }
+    ],
+    "schema_version": 1
+   },
+   "placement": "asset_tab",
+   "problems": [],
+   "view": "TLS_TAB"
+  },
+  {
+   "asset_id": "827f4725-960c-5b47-bdb8-901cc3ed1d5e",
+   "data": {
+    "blocks": [
+     {
+      "items": [
+       {
+        "label": "Mail servers",
+        "status": "pass"
+       },
+       {
+        "label": "SPF record",
+        "status": "fail"
+       }
+      ],
+      "type": "checklist"
+     }
+    ],
+    "schema_version": 1
+   },
+   "placement": "asset_tab",
+   "problems": [],
+   "view": "EMAIL_TAB"
+  },
+  {
+   "asset_id": null,
+   "data": {
+    "blocks": [
+     {
+      "cards": [
+       {
+        "title": "Domains checked",
+        "value": "1"
+       }
+      ],
+      "type": "summary_cards"
+     }
+    ],
+    "schema_version": 1
+   },
+   "placement": "dashboard_card",
+   "problems": [],
+   "view": "DOMAINS_CARD"
+  },
+  {
+   "asset_id": null,
+   "data": {
+    "blocks": [
+     {
+      "cards": [
+       {
+        "title": "Page titles seen",
+        "value": "1"
+       }
+      ],
+      "type": "summary_cards"
+     }
+    ],
+    "schema_version": 1
+   },
+   "placement": "dashboard_card",
+   "problems": [],
+   "view": "PAGES_CARD"
+  },
+  {
+   "asset_id": null,
+   "data": {
+    "blocks": [
+     {
+      "text": "Everything this extension has recorded.",
+      "tone": "info",
+      "type": "notice"
+     },
+     {
+      "columns": [
+       {
+        "key": "kind",
+        "label": "Kind"
+       },
+       {
+        "key": "records",
+        "label": "Records"
+       }
+      ],
+      "rows": [
+       {
+        "cells": {
+         "kind": "dns_state",
+         "records": "3"
+        }
+       },
+       {
+        "cells": {
+         "kind": "mail_policy",
+         "records": "3"
+        }
+       },
+       {
+        "cells": {
+         "kind": "mail_servers",
+         "records": "3"
+        }
+       },
+       {
+        "cells": {
+         "kind": "page_scripts",
+         "records": "2"
+        }
+       },
+       {
+        "cells": {
+         "kind": "page_state",
+         "records": "2"
+        }
+       },
+       {
+        "cells": {
+         "kind": "tls_state",
+         "records": "3"
+        }
+       }
+      ],
+      "type": "table"
+     }
+    ],
+    "schema_version": 1
+   },
+   "placement": "extension_page",
+   "problems": [],
+   "view": "OVERVIEW"
+  },
+  {
+   "asset_id": null,
+   "data": {
+    "blocks": [
+     {
+      "entries": [
+       {
+        "at": "2026-12-22T11:00:00Z",
+        "detail": "Seen 1 time(s)",
+        "title": "Page: 2 difference(s)"
+       },
+       {
+        "at": "2026-12-22T10:00:00Z",
+        "detail": "Seen 1 time(s)",
+        "title": "Page: 3 difference(s)"
+       },
+       {
+        "at": "2026-12-22T11:00:00Z",
+        "detail": "Seen 1 time(s)",
+        "title": "Scripts: 1 difference(s)"
+       },
+       {
+        "at": "2026-12-22T10:00:00Z",
+        "detail": "Seen 1 time(s)",
+        "title": "Scripts: 1 difference(s)"
+       }
+      ],
+      "type": "timeline"
+     }
+    ],
+    "schema_version": 1
+   },
+   "placement": "extension_page",
+   "problems": [],
+   "view": "HISTORY"
+  },
+  {
+   "asset_id": null,
+   "data": {
+    "blocks": [
+     {
+      "series": [
+       {
+        "label": "Addresses",
+        "points": [
+         {
+          "at": "2026-12-22T10:00:00Z",
+          "value": 2
+         },
+         {
+          "at": "2026-12-22T11:00:00Z",
+          "value": 1
+         },
+         {
+          "at": "2026-12-22T12:00:00Z",
+          "value": 0
+         }
+        ]
+       }
+      ],
+      "type": "time_series",
+      "unit": "addresses"
+     }
+    ],
+    "schema_version": 1
+   },
+   "placement": "extension_page",
+   "problems": [],
+   "view": "REPORT"
+  }
+ ]
+}

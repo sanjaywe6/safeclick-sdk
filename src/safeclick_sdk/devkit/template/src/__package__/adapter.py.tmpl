@@ -2,8 +2,10 @@
 The executor adapter for the MX check: SafeClick runs it on its own (without this package) inside its isolated
 executor. Standard library only; no network, files or environment.
 
-SafeClick runs extension checks in simulated mode today, with `net=None`: the adapter returns a deterministic,
-synthetic answer for the planned operation. Fixtures (`fixtures/*.json`) hold real-looking answers for development.
+In simulated mode `net` is None and the adapter returns a deterministic, synthetic answer for the planned operation. The
+manifest declares this check `"live": true`, so SafeClick may also run it live once its operator approves that: `net`
+then holds one callable for this exact request, and the adapter must answer from it (`safeclick-ext check` tests this).
+Fixtures (`fixtures/*.json`) hold real-looking answers for development.
 """
 
 
@@ -11,6 +13,8 @@ def run(request: dict, limits: dict, net=None) -> dict:
     host = request["target_host"]
     if request["kind"] != "DNS_QUERY" or request["params"].get("record_type") != "MX":
         return {"result_code": "executor_rejected", "data": {}}
+    if net is not None:
+        return net["dns_query"]()  # {"result_code": ..., "data": ...} in the shape `safeclick-ext shape DNS_QUERY` prints
     return {
         "result_code": "ok",
         "data": {"name": host, "type": "MX", "status": "present", "records": [f"10 mail.{host}"]},

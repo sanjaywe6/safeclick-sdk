@@ -31,6 +31,7 @@ SafeClick keeps its own lists equal to them.
 | `storage` | no | Up to 20 [record kinds](#storage) |
 | `views` | no | Up to 20 [views](#views) |
 | `modules` | no | Up to 10 [modules](#modules) |
+| `reference_products` | no | Since 1.4.0: up to 50 product ids (lower-case letters, digits and `-`) your rules look up in SafeClick's [known-flaws data](checks-and-operations.md#known-flaws-data) |
 | `statement_addon` | no | A [public-audit statement add-on](#statement_addon) |
 
 Keys that would make one extension depend on another (`depends_on`, `dependencies`, `requires`, `extensions`,
@@ -63,6 +64,11 @@ extensions; SafeClick has no core checks to list).
 | `adapter` | The module (inside your package) that answers operations: `package.module` |
 | `check` | Your `Check` subclass: `package.module:ClassName` |
 | `result_schema` | The shape of the adapter's `data`, in the [result-schema subset](checks-and-operations.md#result-schemas) |
+| `live` | Optional (1.4.0), default `false`: this check may run live once SafeClick's operator approved it. Its adapter must answer from `net` ([how](checks-and-operations.md#live-mode)). Not for `RDAP_QUERY`, `WHOIS_QUERY`, `IP_RDAP_QUERY` or `DNS_DISCOVERY_QUERY` |
+
+All the kinds of one check type must need the same testing technique (`safeclick_sdk.operations.KIND_TECHNIQUES`): use
+a check type each for DNS, TLS, page and exposure operations. A check type using `WEB_EXPOSURE_CHECK` is
+`VERIFIED_NON_INTRUSIVE`.
 
 ## `finding_rules`
 
@@ -109,6 +115,8 @@ See [Storage](storage-modules-addons.md#storage).
 | `provider` | Your `ViewProvider` subclass: `package.module:ClassName` |
 | `reads` | Optional: the record kinds the view reads (declared in `storage`) |
 | `asset_types` | Optional, `asset_tab` only: the asset types the tab appears for (some of the extension's) |
+| `order` | Optional, `extension_page` only (1.4.0): 0-999, its place in the extension's navigation. Pages without one come after, in the manifest's order |
+| `icon` | Optional, `extension_page` only (1.4.0): `activity`, `alert`, `bug`, `chart`, `code`, `file`, `globe`, `history`, `link`, `list`, `lock`, `mail`, `radar`, `shield` or `store` |
 
 See [View blocks](view-blocks.md).
 

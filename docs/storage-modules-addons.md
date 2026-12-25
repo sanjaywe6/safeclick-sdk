@@ -29,6 +29,12 @@ installation and the asset being checked, stamped with the time SafeClick observ
 result is invalid, SafeClick refuses all of them (the operation ends `invalid_response`). One `parse()` call returns at
 most 32 records.
 
+**One record per kind, asset and run.** If one run returns two records of the same kind, SafeClick keeps the first and
+drops the other; `safeclick-ext run` warns about it. Put everything one run finds in one record, or give each question its
+own kind.
+
+**Live and simulated records are never compared.** The first live record starts a new history.
+
 **History grows only on a change.** If a payload equals the newest stored record of the same kind and asset,
 SafeClick doesn't add a record. It only moves that record's `last_observed_at` and raises its `seen_count`.
 
@@ -45,7 +51,8 @@ SafeClick doesn't add a record. It only moves that record's `last_observed_at` a
 ### Reading records in a view
 
 A view lists the kinds it reads in `views[].reads`. SafeClick loads those records before calling `render` and hands
-them over as `context.records`, a read-only `RecordSet` (newest first, at most 500):
+them over as `context.records`, a read-only `RecordSet` (newest first, at most 500; the newest record of every kind and asset is always among them, unless those alone pass the
+limit, which `context.records_limited` tells you):
 
 | Call | Returns |
 |---|---|

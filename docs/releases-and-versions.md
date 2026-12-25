@@ -132,20 +132,20 @@ When a record kind's shape changes, raise that kind's `version` too (see [storag
 
 ### The SDK's version
 
-The SDK's contract version is `safeclick_sdk.SDK_VERSION` (1.3.0 today). It follows semantic versioning:
+The SDK's contract version is `safeclick_sdk.SDK_VERSION` (1.4.0 today). It follows semantic versioning:
 
 - a **minor** version adds to the contract (a new helper, block type, field, operation kind or vocabulary value)
   without breaking what exists;
 - a **major** version may remove or change something.
 
-Your manifest's `sdk` gives the range you support, with both bounds: `">=1.3.0,<2.0.0"`. SafeClick installs your
+Your manifest's `sdk` gives the range you support, with both bounds: `">=1.4.0,<2.0.0"`. SafeClick installs your
 extension only when its own SDK version is inside that range (otherwise `sdk_incompatible`). `safeclick-ext new` sets
 the range from the SDK you create the project with: from that minor version up to the next major version.
 
 ```python
 from safeclick_sdk.version import SDK_VERSION, parse_range, is_compatible
 
-is_compatible(">=1.3.0,<2.0.0", SDK_VERSION)    # True
+is_compatible(">=1.4.0,<2.0.0", SDK_VERSION)    # True
 ```
 
 - Raise the lower bound when you start using something a newer SDK added, such as a new block type. `check` refuses a

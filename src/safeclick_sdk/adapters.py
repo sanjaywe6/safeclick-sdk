@@ -9,10 +9,12 @@ small data object:
 
   * `request`: `OperationRequest.to_dict()` of one planned operation (already re-checked by SafeClick).
   * `limits`: `{"deadline_seconds": float, "max_result_bytes": int}`.
-  * `net`: in live mode only (not yet enabled for extensions), callables for the request's operation kind that
-    SafeClick binds to its safe network layer: the target is resolved once to a pinned public address, no redirects, no
-    proxies, strict deadlines. In simulated and offline modes `net` is None and the adapter returns synthetic or local
-    results.
+  * `net`: None in simulated and offline modes, where the adapter returns a synthetic or local result. In live mode (since
+    1.4.0; only a check type that declares `"live": true`, and only once SafeClick's operator approved it) a mapping with
+    ONE callable, named after the request's kind in lower case (`net["dns_query"]`). It takes no arguments, may be called
+    once, and returns `{"result_code": str, "data": dict}` with `data` in the shape `safeclick_sdk.shapes` documents.
+    SafeClick has bound it to this one request and target: resolved once to a pinned public address, no redirects, no
+    proxies, strict deadlines and sizes. An adapter that gets `net` must answer from it, never with a synthetic result.
 
 Rules (checked by SafeClick where it can, and by review): standard library only; never import `socket`, `ssl`, `http`,
 `urllib`, `subprocess` or similar; never read files or the environment; bounded output. The module lives inside the

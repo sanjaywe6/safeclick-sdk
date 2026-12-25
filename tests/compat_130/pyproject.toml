@@ -1,0 +1,4 @@
+[project]
+name = "compat-130"
+version = "1.0.0"
+license = "MIT"

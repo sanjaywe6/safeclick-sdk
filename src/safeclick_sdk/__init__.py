@@ -23,10 +23,23 @@ from .manifest import (
     ViewSpec,
     load_manifest,
 )
-from .operations import OPERATION_KINDS, OperationError, OperationRequest
+from .operations import (
+    EXPOSURE_ITEMS,
+    LIVE_KINDS,
+    LIVE_REFUSED_KINDS,
+    OPERATION_KINDS,
+    OperationError,
+    OperationRequest,
+    dns_query,
+    exposure_check,
+    page_facts,
+)
+from .reference import FlawLookup, KnownFlaw, ReferenceData
 from .rules import FindingRule, ProposedFinding
 from .schema import SchemaError, validate_schema, validate_value
+from .shapes import RESULT_SHAPES, result_shape
 from .statement import AddonCheck, AddonPart, CompositeStatement, StatementAddon, compose
+from .status import AssetInfo, CheckStatus
 from .storage import Change, Record, RecordSet, StorageError, StorageKind, StoredRecord, changes, diff, record_problems
 from .version import SDK_VERSION, is_compatible, parse_range, parse_version
 from .views import PLACEMENTS, VIEW_SCHEMA_VERSION, ViewContext, ViewError, ViewProvider, validate_view, view_problems
@@ -37,6 +50,7 @@ from .vocabulary import (
     CORE_VOCABULARY,
     FINDING_CATEGORIES,
     ICONS,
+    PAGE_ICONS,
     SEVERITIES,
 )
 
@@ -53,4 +67,7 @@ __all__ = [
     "PLACEMENTS", "VIEW_SCHEMA_VERSION", "AddonCheck", "AddonPart", "Change", "CompositeStatement", "ModuleSpec",
     "Record", "RecordSet", "StatementAddon", "StorageError", "StorageKind", "StoredRecord", "ViewContext", "ViewError",
     "ViewProvider", "ViewSpec", "changes", "compose", "diff", "record_problems", "validate_view", "view_problems",
+    # 1.4.0
+    "EXPOSURE_ITEMS", "LIVE_KINDS", "LIVE_REFUSED_KINDS", "PAGE_ICONS", "RESULT_SHAPES", "AssetInfo", "CheckStatus", "FlawLookup", "KnownFlaw",
+    "ReferenceData", "dns_query", "exposure_check", "page_facts", "result_shape",
 ]
