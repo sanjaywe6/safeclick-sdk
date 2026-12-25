@@ -52,12 +52,14 @@ def status_table(context, check_types):
 
 class OverviewPage(ViewProvider):
     def render(self, context):
-        exposed = sum(1 for item in EXPOSURE_ITEMS for r in newest(context, f"exposed_{item}").values() if r.payload["exposed"])
+        answers = [r for item in EXPOSURE_ITEMS for r in newest(context, f"exposed_{item}").values()]
+        exposed = sum(1 for r in answers if r.payload["exposed"])
         return view(
             context,
             {"type": "summary_cards", "cards": [
                 {"title": "Assets", "value": str(len(context.assets))},
-                {"title": "Exposed files", "value": str(exposed), "status": "critical" if exposed else "neutral"},
+                {"title": "Exposed files", "value": str(exposed) if answers else "Not assessed",
+                 "status": "critical" if exposed else "neutral" if answers else "unknown"},
             ]},
             status_table(context, set(CHECK_NAMES)),
         )
