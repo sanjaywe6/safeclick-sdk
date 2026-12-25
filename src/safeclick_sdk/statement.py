@@ -2,8 +2,9 @@
 Public-audit statement add-ons (standard library only; since SDK 1.2.0).
 
 SafeClick's public audit lets an organisation have a website it doesn't verify checked passively, once an Owner or
-Admin confirms a STATEMENT for that exact website. SafeClick's base statement names no check. An extension whose
-public-passive checks may run on that basis declares an ADD-ON in its manifest:
+Admin confirms a STATEMENT for that exact website. SafeClick writes that statement itself from the kinds of passive
+operation that may run, and its operator decides per extension whether ownership verification is needed. An extension may
+add detail about its own checks with an ADD-ON in its manifest:
 
     "statement_addon": {
       "version": "2026-12-22a",
@@ -11,16 +12,15 @@ public-passive checks may run on that basis declares an ADD-ON in its manifest:
       "checks": [{"check": "MAIL_SETUP", "operation": "DNS_QUERY", "target_scope": "attested_host"}]
     }
 
-  * `version`: `YYYY-MM-DD` plus a lower-case letter. Change it whenever the text or the checks change: every
-    confirmation records the version of each add-on it covered, and a changed add-on needs a new confirmation.
+  * `version`: `YYYY-MM-DD` plus a lower-case letter. Change it whenever the text or the checks change.
   * `text`: plain text, at most 2000 characters, describing what the checks read and from where.
-  * `checks`: exactly the public-passive checks the add-on lets run, each with ONE operation kind the check declares
+  * `checks`: the public-passive checks the text describes, each with ONE operation kind the check declares
     and its target scope. The only scope is `attested_host`: the exact website address that was confirmed (no other
     names, no subdomains, no paths).
 
-An extension's checks may use the public-audit basis only through its own add-on; a check that isn't listed always
-needs a testing authorisation. `compose()` builds the composite statement SafeClick shows and records: the base
-statement followed by each add-on (sorted by extension id) with a generated, exact list of its checks.
+An add-on grants nothing and is never needed for a check to run. SafeClick shows its text below the statement. `compose()`
+builds a composite text: a base statement followed by each add-on (sorted by extension id) with a generated, exact list
+of its checks. SafeClick used it until 2026-12-25 and no longer does; it stays for compatibility.
 """
 
 from __future__ import annotations

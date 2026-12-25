@@ -110,11 +110,47 @@ default:
 safeclick-ext run --enable HISTORY
 ```
 
+## Who decides about ownership verification
+
+SafeClick's operator decides, per extension, with one setting in SafeClick's console: **Asset verification: Required /
+Not required**. Every new extension starts as Required. The setting wins over your manifest's `verification` and
+`authorisation`, and the operator can change it at any time without a new release from you. Your manifest's values are
+shown to the operator as a hint. Your extension and its customers can read the effective rule but never change it.
+
+| Setting | When your checks run |
+|---|---|
+| Required | On assets with verified ownership, under a testing authorisation |
+| Not required | Also on a website that isn't verified, once an Owner or Admin of the organisation confirms: "I own this website or am authorised to have it checked" |
+
+"Not required" changes the ownership requirement only. SafeClick's switches, blocklist, limits, installation, modules
+and organisation isolation apply as always. The operator can also switch off checks on confirmations for everyone;
+every extension then behaves as Required.
+
+On a customer's confirmation, SafeClick enforces these limits itself:
+
+- Only `PUBLIC_PASSIVE` check types whose operations are all `DNS_QUERY`, `TLS_HANDSHAKE`, `TLS_CERTIFICATE_FETCH`,
+  `WEB_PAGE_REQUEST` or `WEB_PAGE_FACTS`. A check type that also declares any other kind still needs a verified asset
+  as a whole, so put such a kind in a check type of its own.
+- `WEB_EXPOSURE_CHECK`, `RDAP_QUERY`, `WHOIS_QUERY`, `IP_RDAP_QUERY` and `DNS_DISCOVERY_QUERY` always need a verified
+  asset.
+- Only the exact website address that was confirmed, on port 443 for TLS and pages, and only the page `/`. Below the
+  host, only the `name_prefix` names, for `TXT` and `CNAME`. A request for another page isn't performed, and the
+  customer sees "Verify this website to unlock".
+- At most **5 operations per run**. SafeClick performs the first 5 requests of your plan, in order, and shows the rest
+  as not assessed. Put the most important requests first, or split a large check into several check types. Don't treat
+  a missing answer as a pass.
+- At most one scheduled run a day for a check and website.
+
+One confirmation covers every "Not required" extension of the organisation. It lasts 90 days and can be withdrawn at any
+time, which stops the next operation. A confirmation never makes an asset verified: `context.asset.verified` stays
+`false`. Don't refuse to work, and don't show "verify first" in your views, because of `verified` alone.
+
+`safeclick-ext run` always behaves as Required, the stricter rule.
+
 ## Statement add-ons
 
-SafeClick's public audit lets an organisation have a website it doesn't verify checked passively, once an Owner or
-Admin confirms a statement for that exact website. SafeClick's base statement covers no extension check. An
-extension whose public-passive checks should run on that basis declares an **add-on** in `statement_addon` (see the
+SafeClick writes the statement that customers confirm, in plain words, from the kinds of passive operation that may
+run. `statement_addon` lets you add detail about your own checks. SafeClick shows it below the statement (see the
 [manifest reference](manifest.md#statement_addon)):
 
 ```json
@@ -125,17 +161,12 @@ extension whose public-passive checks should run on that basis declares an **add
 }
 ```
 
-- `version` is `YYYY-MM-DD` plus a lower-case letter. Change it whenever the text or the checks change. Every
-  confirmation records the version of each add-on it covered, so a changed add-on needs a new confirmation.
+- `version` is `YYYY-MM-DD` plus a lower-case letter. Change it whenever the text or the checks change.
 - `text` is plain text, at most 2000 characters, describing what the checks read and from where.
-- `checks` lists exactly the public-passive check types the add-on covers, each with one operation kind the check
-  declares. The only scope is `attested_host`: the exact website address that was confirmed (no other names, no
-  subdomains, no paths).
+- `checks` lists the public-passive check types the text describes, each with one operation kind the check declares. The
+  only scope is `attested_host`.
 - The extension needs `"PUBLIC_AUDIT"` in `authorisation`.
-- `safeclick_sdk.statement.compose()` builds the text SafeClick would show: its base statement, then each add-on with a
-  generated list of its checks.
 
-**SafeClick doesn't run extension checks on a public-audit basis today.** The format is accepted and checked, so you
-can declare an add-on. However, SafeClick still refuses a public-audit basis for every extension check, and runs them
-only under a testing authorisation of a verified asset. This will change only after SafeClick's own security review,
-in a later SafeClick release. Your manifest won't need to change.
+An add-on is optional and never changes what may run. A new or changed add-on doesn't make anyone confirm again; only a
+new kind of operation in SafeClick's own statement does. `safeclick_sdk.statement.compose()` still builds a text from a
+base statement and add-ons, but SafeClick no longer uses it for its statement.

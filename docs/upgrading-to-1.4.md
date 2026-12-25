@@ -127,3 +127,12 @@ SafeClick lists your pages in one navigation bar: those with an `order` first, t
 
 This isn't new, but `run` now warns about it: SafeClick stores one record per kind and asset in one run. A second one
 is dropped. Put everything one run finds in one record, or give each question its own kind.
+
+## Assets that aren't verified
+
+This is a change in SafeClick, not in the SDK, and it applies to extensions of every SDK version. SafeClick's operator now
+sets for each extension whether it needs ownership verification. Your manifest's `verification` and `authorisation` are
+a hint, and you need no new release and no `statement_addon`. Read
+[Who decides about ownership verification](storage-modules-addons.md#who-decides-about-ownership-verification), then
+check three things: your views don't tell customers to verify first, your most important requests come first in the plan
+(at most 5 run), and kinds that always need a verified asset have a check type of their own.

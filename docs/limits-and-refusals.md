@@ -51,7 +51,9 @@ A run is one check type on one asset. These are the outcomes you may see in Safe
 | `invalid_response` | The result had an unknown result code, or its data didn't match `result_schema` or SafeClick's re-check, or `parse` raised, timed out or returned an invalid item | Fix the adapter, the schema or `parse`. The operation counts as failed |
 | `executor_rejected` | Your adapter refused the request, or SafeClick's executor refused to run it (for example, a changed adapter file) | Check the request your adapter receives |
 | `timeout` | The operation took too long | Nothing; it runs again on the next schedule |
-| `asset_not_verified` | The asset's ownership isn't verified; extension checks need a verified asset | The organisation verifies the asset |
+| `asset_not_verified` | The asset's ownership isn't verified and this check needs it: SafeClick's operator set the extension to Required, or the check uses a kind that [always needs a verified asset](storage-modules-addons.md#who-decides-about-ownership-verification) | The organisation verifies the asset |
+| `path_not_public` | On a customer's confirmation, the request was for a page other than `/` or a port other than 443. Only that request is left out | Expected: the customer verifies the website to unlock it |
+| `public_budget_not_assessed` | On a customer's confirmation, the plan had more than 5 requests. The rest are shown as not assessed | Put the most important requests first, or split the check |
 | `extension_module_off` | The check type's module is switched off for the organisation (shown as `module_off` by `run`) | Expected. The check runs again once the module is on |
 | `extension_check_not_live` *(`run --live` only)* | The check type doesn't declare `"live": true` | Expected, or [opt in](checks-and-operations.md#live-mode) |
 | `live_kind_refused` *(`run --live` only)* | SafeClick doesn't run this kind live yet (`LIVE_REFUSED_KINDS`) | Expected: test the adapter with `check`, and the check without `--live` |

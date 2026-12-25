@@ -23,8 +23,8 @@ SafeClick keeps its own lists equal to them.
 | `icon` | yes | `activity`, `globe`, `mail`, `radar` or `shield` |
 | `asset_types` | yes | 1-20 of `DOMAIN`, `SUBDOMAIN`, `IP_ADDRESS`, `URL`, `WEB_APPLICATION`, `CLOUD_RESOURCE`, `NETWORK_DEVICE`, `ENDPOINT`, `SERVER`, `OTHER` |
 | `tier` | yes | `free` (every plan) or `premium` (paid plans) |
-| `verification` | yes | `NONE` or `VERIFIED` (the extension may be used on assets whose ownership is verified only). A `VERIFIED_NON_INTRUSIVE` check type needs a verified asset either way |
-| `authorisation` | yes | `["TESTING_AUTHORISATION"]`, optionally with `"PUBLIC_AUDIT"`. Every extension must accept a testing authorisation |
+| `verification` | yes | `NONE` or `VERIFIED`: what you ask for. It is a hint: [SafeClick's operator decides](storage-modules-addons.md#who-decides-about-ownership-verification) whether your extension needs verified assets. A `VERIFIED_NON_INTRUSIVE` check type needs a verified asset either way |
+| `authorisation` | yes | `["TESTING_AUTHORISATION"]`, optionally with `"PUBLIC_AUDIT"`. Every extension must accept a testing authorisation. `"PUBLIC_AUDIT"` says you expect to run on a customer's confirmation; it grants nothing, and leaving it out prevents nothing |
 | `check_types` | no | Up to 20 [check types](#check_types) |
 | `run_order` | with checks | Every check type key exactly once, in the order SafeClick runs them |
 | `finding_rules` | no | Up to 50 [finding rules](#finding_rules) |
@@ -32,7 +32,7 @@ SafeClick keeps its own lists equal to them.
 | `views` | no | Up to 20 [views](#views) |
 | `modules` | no | Up to 10 [modules](#modules) |
 | `reference_products` | no | Since 1.4.0: up to 50 product ids (lower-case letters, digits and `-`) your rules look up in SafeClick's [known-flaws data](checks-and-operations.md#known-flaws-data) |
-| `statement_addon` | no | A [public-audit statement add-on](#statement_addon) |
+| `statement_addon` | no | [Extra text](#statement_addon) shown to customers below SafeClick's confirmation statement |
 
 Keys that would make one extension depend on another (`depends_on`, `dependencies`, `requires`, `extensions`,
 `peer_dependencies`) are refused with their own message: extensions never depend on each other.
@@ -146,5 +146,6 @@ See [Modules](storage-modules-addons.md#modules).
 
 Needs `"PUBLIC_AUDIT"` in `authorisation`. `version` is `YYYY-MM-DD` plus a lower-case letter; `text` is plain text
 of at most 2000 characters; `checks` (1-20) lists public-passive check types with one of their operation kinds each,
-scope `attested_host`. See [Statement add-ons](storage-modules-addons.md#statement-add-ons): the format is accepted, but
-SafeClick doesn't run extension checks on a public-audit basis today.
+scope `attested_host`. SafeClick shows `text` below its own statement as extra detail. An add-on grants nothing, isn't
+needed to run on a customer's confirmation, and never makes a customer confirm again. See
+[Statement add-ons](storage-modules-addons.md#statement-add-ons).

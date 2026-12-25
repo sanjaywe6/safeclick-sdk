@@ -50,7 +50,7 @@ Nothing further runs, not even the requests that were fine. An empty list is all
 | `id` | The asset's id (an opaque string) |
 | `asset_type` | One of your manifest's `asset_types` |
 | `identifier` | The asset's host name in lower case, without a trailing dot. For `URL` and `WEB_APPLICATION` assets it is the URL's host |
-| `verified` | Whether the organisation verified its ownership. Today checks run only on verified assets |
+| `verified` | Whether the organisation verified its ownership. It can be `false`: SafeClick's operator may let your extension run [on a customer's confirmation](storage-modules-addons.md#who-decides-about-ownership-verification) |
 
 `context` is a `CheckContext` with `organisation_id`, `asset` (the same snapshot), `mode` (`simulated`, `offline` or
 `live`; today always `simulated` for extensions) and `limits` (`CheckLimits`: `max_operations`, `max_observations`,

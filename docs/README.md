@@ -10,7 +10,7 @@ SafeClick's code, a SafeClick server, a database or network access: the SDK is t
 | [Manifest reference](manifest.md) | Every field of `safeclick.json` |
 | [Checks, operations and rules](checks-and-operations.md) | `Check.plan`/`parse`, the operation kinds, adapters, result schemas, finding rules |
 | [View blocks reference](view-blocks.md) | The eight blocks SafeClick draws your screens from, with pictures |
-| [Storage, modules and statement add-ons](storage-modules-addons.md) | Keeping data in SafeClick, parts an organisation can switch off, public-audit add-ons |
+| [Storage, modules and statement add-ons](storage-modules-addons.md) | Keeping data in SafeClick, parts an organisation can switch off, who decides about ownership verification, statement add-ons |
 | [Testing with fixtures](testing.md) | `run`, fixtures, `preview`, `record`, unit tests |
 | [Helpers reference](helpers.md) | Shared parsing for DNS, mail (SPF, DMARC), certificates, HTTP; finding builders |
 | [Rules, limits and refusals](limits-and-refusals.md) | What SafeClick enforces, what it refuses, and why |
@@ -87,7 +87,8 @@ mail-servers/
 6. **Publish.** Only SafeClick's staff publish a release to the catalogue. Organisations then install it, choose the
    assets it covers and switch its modules on or off. Uninstalling keeps the extension's data.
 
-Today SafeClick runs extension checks with your adapter's simulated answers: live checks are switched off. Every run needs a
-testing authorisation of a verified asset. To be ready for live checks, a check declares `"live": true` and its adapter
+Today SafeClick runs extension checks with your adapter's simulated answers: live checks are switched off. A run
+needs a testing authorisation of a verified asset, unless SafeClick's operator set the extension to "Not required" and
+the customer confirmed the website ([who decides](storage-modules-addons.md#who-decides-about-ownership-verification)). To be ready for live checks, a check declares `"live": true` and its adapter
 returns what `net` hands it when `net` is given ([Upgrading to 1.4.0](upgrading-to-1.4.md)). A check without `live` keeps
 working and always gives simulated results.
