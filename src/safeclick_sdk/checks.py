@@ -20,6 +20,7 @@ from types import MappingProxyType
 from typing import Any, Mapping
 
 from .operations import OperationRequest
+from .reference import ReferenceData
 
 MODES = frozenset({"simulated", "offline", "live"})
 _OBSERVATION_KEY = re.compile(r"^[a-z][a-z0-9_.:-]{0,63}$")
@@ -52,6 +53,9 @@ class CheckContext:
     asset: AssetSnapshot
     mode: str  # "simulated" | "offline" | "live"
     limits: CheckLimits = CheckLimits()
+    # Since 1.4.0, for finding rules only ("" and an empty set in plan and parse, which are pure):
+    now: str = ""  # the time of the evaluation, 'YYYY-MM-DDTHH:MM:SSZ'
+    reference: ReferenceData = ReferenceData()  # known flaws of the manifest's reference_products
 
     def __post_init__(self):
         if self.mode not in MODES:
