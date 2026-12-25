@@ -7,6 +7,7 @@ import tempfile
 import unittest
 from contextlib import redirect_stdout
 from pathlib import Path
+from unittest import mock
 
 from safeclick_sdk import CheckContext, KnownFlaw, ReferenceData, dns_query, exposure_check, page_facts
 from safeclick_sdk.checks import AssetSnapshot
@@ -434,6 +435,24 @@ class AdvancedExampleTests(unittest.TestCase):
         runs = {(c.check_type, c.status, c.outcome) for s in live.scenarios for c in s.checks if c.check_type == "EXPOSURE"}
         self.assertEqual(runs, {("EXPOSURE", "skipped", "live_kind_refused")})
         self.assertFalse([r for r in live.records if r.kind.startswith("exposed_")])
+
+    def test_a_plan_over_a_cap_cancels_the_job(self):
+        with mock.patch("safeclick_sdk.operations.MAX_EXPOSURE_OPERATIONS", 4):  # the example asks for all five items
+            report = run_project(self.project, self.fixtures[:1], now=NOW)
+        run = next(c for c in report.scenarios[0].checks if c.check_type == "EXPOSURE")
+        self.assertEqual((run.status, run.outcome, run.operations), ("cancelled", "extension_policy_denied", []))
+        self.assertIn("more than 4 WEB_EXPOSURE_CHECK", str(report.problems[0]))
+
+    def test_a_live_run_refuses_a_fixture_answer_the_network_layer_never_gives(self):
+        tmp = Path(tempfile.mkdtemp(prefix="sc-adv-"))
+        self.addCleanup(shutil.rmtree, tmp, True)
+        data = json.loads((ADVANCED / "fixtures" / "a_healthy.json").read_text(encoding="utf-8"))
+        for response in data["responses"]:
+            if response["operation"]["kind"] == "WEB_PAGE_FACTS":
+                response["data"]["html"] = "<title>x</title>"
+        (tmp / "shape.json").write_text(json.dumps(data), encoding="utf-8")
+        report = run_project(self.project, [load_fixture(tmp / "shape.json")], now=NOW, live=True)
+        self.assertIn("documented shape", " ".join(str(p) for p in report.problems))
 
     def test_the_preview_shows_the_pages_in_order_with_navigation(self):
         from safeclick_sdk.devkit.preview import views_page
