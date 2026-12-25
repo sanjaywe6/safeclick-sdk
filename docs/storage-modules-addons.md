@@ -136,10 +136,11 @@ On a customer's confirmation, SafeClick enforces these limits itself:
 - Only the exact website address that was confirmed, on port 443 for TLS and pages, and only the page `/`. Below the
   host, only the `name_prefix` names, for `TXT` and `CNAME`. A request for another page isn't performed, and the
   customer sees "Verify this website to unlock".
-- At most **5 operations per run**. SafeClick performs the first 5 requests of your plan, in order, and shows the rest
+- At most **7 operations per run**. SafeClick performs the first 7 requests of your plan, in order, and shows the rest
   as not assessed. Put the most important requests first, or split a large check into several check types. Don't treat
   a missing answer as a pass.
-- At most one scheduled run a day for a check and website.
+- At most one scheduled run a day for a check and website in each organisation. SafeClick also limits how often a website is
+  checked in total, so a run can be refused for now; the next one is tried as scheduled.
 
 One confirmation covers every "Not required" extension of the organisation. It lasts 90 days and can be withdrawn at any
 time, which stops the next operation. A confirmation never makes an asset verified: `context.asset.verified` stays
