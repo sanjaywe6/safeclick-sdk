@@ -20,6 +20,8 @@ It runs, before a release, what SafeClick will run on it, and reports every prob
   fixtures      every fixture file runs through the pretend Core twice: with its responses, and with the extension's
                 own simulated adapter (as SafeClick runs it today); operation kinds, caps and timeouts, result
                 schemas, observations, records, rules and views as in `safeclick-ext run`
+  live          (only when a check type declares "live": true) its adapter answers from `net`: tested with a recording
+                fake for every request the check plans (`devkit.livefake`), never with the network
   release       a wheel built in memory passes the installer's wheel and manifest checks (`devkit.layout`), with the
                 same refusal codes
 
@@ -30,12 +32,14 @@ are listed in `devkit.layout` and can't be checked here.
 from __future__ import annotations
 
 import ast
+import json
 import sys
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from ..checks import Check
+from ..checks import AssetSnapshot, Check, CheckContext, CheckLimits
 from ..entry import ExtensionEntry
+from ..operations import KIND_TECHNIQUES, OperationRequest, request_problem
 from ..rules import FindingRule
 from ..views import ViewProvider
 from . import keyfiles, layout
@@ -132,6 +136,14 @@ def check_manifest(project: Project, out: Section) -> None:
         out.errors.append("authorisation: every extension must accept TESTING_AUTHORISATION [bad_manifest]")
     if not is_compatible(manifest.sdk):
         out.errors.append(f"sdk: {manifest.sdk} doesn't include this SDK {SDK_VERSION} [sdk_incompatible]")
+    newer = uses_140(project.raw_manifest)
+    if newer and is_compatible(manifest.sdk, "1.3.0"):
+        out.errors.append(f"sdk: {newer} needs SDK 1.4.0; start the range at >=1.4.0 [sdk_incompatible]")
+    for spec in manifest.check_types:
+        techniques = sorted({KIND_TECHNIQUES[kind] for kind in spec.operations})
+        if len(techniques) > 1:
+            out.errors.append(f"check type {spec.key}: its operations need more than one testing technique {techniques}; "
+                              "SafeClick refuses that. Use a check type for each [bad_manifest]")
     if manifest.scheduled_jobs:
         out.errors.append("scheduled_jobs: management commands need a Django app; an SDK-based extension can't declare them")
     if manifest.statement_addon is not None:
@@ -142,6 +154,23 @@ def check_manifest(project: Project, out: Section) -> None:
     out.notes.append(f"{manifest.id} {manifest.version}: {len(manifest.check_types)} check types, "
                      f"{len(manifest.finding_rules)} finding rules, {len(manifest.views)} views, {len(manifest.modules)} modules, "
                      f"{len(manifest.storage)} storage kinds")
+
+
+def uses_140(raw: dict) -> str:
+    """The first manifest feature that SDK 1.3.0 doesn't know ("" when there is none)."""
+    if "reference_products" in raw:
+        return "reference_products"
+    for check in raw.get("check_types", []):
+        if "live" in check:
+            return f"check type {check['key']}: live"
+        for kind in ("WEB_PAGE_FACTS", "WEB_EXPOSURE_CHECK"):
+            if kind in check["operations"]:
+                return f"check type {check['key']}: {kind}"
+    for view in raw.get("views", []):
+        for name in ("order", "icon"):
+            if name in view:
+                return f"view {view['key']}: {name}"
+    return ""
 
 
 def check_code(project: Project, out: Section) -> None:
@@ -266,10 +295,54 @@ def check_fixtures(project: Project, out: Section) -> list:
                 continue
             reports.append(report)
             out.errors.extend(f"({label}) {problem}" for problem in report.problems)
+            out.warnings.extend(f"({label}) {warning}" for warning in report.warnings)
             if report.ok:
                 findings = sum(1 for f in report.findings if f.status == "open")
                 out.notes.append(f"{fixture.name} ({label}): {len(report.views)} views, {findings} open findings")
     return reports
+
+
+def check_live(project: Project, out: Section) -> None:
+    """Every live check type's adapter must answer from `net` (see `livefake`)."""
+    from .livefake import adapter_problems
+    from .pretend import DEV_ORGANISATION, MAX_OPERATIONS, PLAN_SECONDS, PretendCore, _bounded, _CallFailed, host_for
+
+    manifest = project.require_manifest()
+    assets = set()
+    for path in project.fixture_files():
+        try:
+            asset = load_fixture(path).asset
+        except ProjectError:
+            continue  # reported by the fixtures section
+        if host_for(asset.asset_type, asset.identifier):
+            assets.add((asset.asset_type, host_for(asset.asset_type, asset.identifier)))
+    assets = sorted(assets) or [(manifest.asset_types[0], "example.com")]
+    limits = {"deadline_seconds": 10.0, "max_result_bytes": 65536}
+    try:
+        with imported(project):
+            core = PretendCore(project, live=True)
+            for spec in (s for s in manifest.check_types if s.live):
+                check, requests = import_class(spec.check, Check)(), {}
+                for asset_type, host in assets:
+                    snapshot = AssetSnapshot(id="live-check", asset_type=asset_type, identifier=host, verified=True)
+                    context = CheckContext(DEV_ORGANISATION, snapshot, "live", CheckLimits(max_operations=MAX_OPERATIONS))
+                    try:
+                        planned = _bounded(lambda: check.plan(snapshot, context), PLAN_SECONDS)
+                    except _CallFailed as failure:
+                        out.errors.append(f"{spec.key}: plan() {failure.detail.strip()}")
+                        continue
+                    for request in planned if isinstance(planned, (list, tuple)) else ():
+                        if isinstance(request, OperationRequest) and request.kind in spec.operations and not request_problem(request):
+                            requests[json.dumps(request.to_dict(), sort_keys=True)] = request.to_dict()
+                if not requests:
+                    out.errors.append(f"{spec.key}: declares live, but plans no request to test its adapter with")
+                    continue
+                run = core._adapter(spec).run
+                for text, request in requests.items():
+                    out.errors.extend(f"{spec.key}: {problem} [{text}]" for problem in adapter_problems(run, request, limits, spec.result_schema))
+                out.notes.append(f"{spec.key}: {len(requests)} requests answered from net")
+    except ProjectError as error:
+        out.errors.append(str(error))
 
 
 def check_release(project: Project, out: Section) -> None:
@@ -301,6 +374,8 @@ def run_checks(project: Project) -> CheckReport:
     check_code(project, report.section("code"))
     check_imports(project, report.section("imports"))
     check_fixtures(project, report.section("fixtures"))
+    if project.manifest is not None and any(spec.live for spec in project.manifest.check_types):
+        check_live(project, report.section("live"))
     check_release(project, report.section("release"))
     return report
 

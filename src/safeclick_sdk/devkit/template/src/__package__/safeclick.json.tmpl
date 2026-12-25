@@ -18,6 +18,7 @@
       "name": "Mail servers",
       "assessment_class": "PUBLIC_PASSIVE",
       "operations": ["DNS_QUERY"],
+      "live": true,
       "adapter": "{{package}}.adapter",
       "check": "{{package}}.checks:MailServersCheck",
       "result_schema": {
@@ -28,7 +29,7 @@
           "name": {"type": "string", "maxLength": 253},
           "type": {"type": "string", "enum": ["MX"]},
           "status": {"type": "string", "enum": ["present", "no_records", "nxdomain"]},
-          "records": {"type": "array", "maxItems": 50, "items": {"type": "string", "maxLength": 300}}
+          "records": {"type": "array", "maxItems": 50, "items": {"type": "string", "maxLength": 2048}}
         }
       }
     }

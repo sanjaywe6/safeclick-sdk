@@ -9,12 +9,16 @@ STATUS_TEXT = {"present": "Found", "no_records": "None", "nxdomain": "Domain not
 class MailServersView(ViewProvider):
     def render(self, context):
         latest = context.records.latest("mail_servers")
+        status = context.check_status("MX")
+        failed = status is not None and status.state == "failed"
         if latest is None:
-            return {"schema_version": 1, "blocks": [
-                {"type": "empty_state", "title": "No results yet", "detail": "The mail-server check hasn't run for this asset."},
-            ]}
+            detail = "The last lookup failed. It runs again on the next schedule." if failed else "The mail-server check hasn't run for this asset."
+            return {"schema_version": 1, "blocks": [{"type": "empty_state", "title": "No results yet", "detail": detail}]}
         servers = list(latest.payload["servers"])
-        blocks = [
+        blocks = []
+        if failed:
+            blocks.append({"type": "notice", "tone": "warning", "text": "The last lookup failed, so these results are older."})
+        blocks += [
             {"type": "summary_cards", "cards": [
                 {"title": "Mail servers", "value": str(len(servers)), "status": "good" if servers else "warning"},
                 {"title": "Lookup", "value": STATUS_TEXT.get(latest.payload["status"], "Unknown"), "status": "info"},
