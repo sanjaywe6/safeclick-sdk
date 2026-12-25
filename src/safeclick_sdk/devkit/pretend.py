@@ -674,7 +674,8 @@ class PretendCore:
         before = self._status.get((asset.id, run.check_type))
         success = now if run.status in ("completed", "partially_completed") else (before.last_success_at if before else "")
         self._status[(asset.id, run.check_type)] = CheckStatus(
-            asset.id, run.check_type, last_attempt_at=now, last_success_at=success, last_result=run.outcome, simulated=not self.live)
+            asset.id, run.check_type, last_attempt_at=now, last_success_at=success, last_result=run.outcome, simulated=not self.live,
+            last_failed=run.status not in ("completed", "partially_completed"))
 
     def render_view(self, view, asset: AssetSnapshot | None, now: str) -> ViewRender:
         where = f"view {view.key}" + (f" on {asset.identifier}" if asset else "")

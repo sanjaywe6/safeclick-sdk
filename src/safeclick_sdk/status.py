@@ -35,6 +35,7 @@ class CheckStatus:
     last_success_at: str = ""
     last_result: str = ""  # the last run's outcome code, e.g. "completed", "operations_failed", "authorisation_denied"
     simulated: bool = True  # whether the last run was simulated
+    last_failed: bool | None = None  # whether the last run got nothing; None: judged from the two times above
 
     def __post_init__(self):
         if self.schedule not in SCHEDULES:
@@ -52,6 +53,8 @@ class CheckStatus:
             return "off"
         if not self.last_attempt_at:
             return "never"
+        if self.last_failed is not None:  # times are whole seconds: they can't tell two runs in one second apart
+            return "failed" if self.last_failed else "ok"
         return "ok" if self.last_success_at and self.last_success_at >= self.last_attempt_at else "failed"
 
 

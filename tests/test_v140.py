@@ -371,6 +371,9 @@ class ContextTests(unittest.TestCase):
                               (CheckStatus("a", "X", last_attempt_at=late, last_success_at=early), "failed"),
                               (CheckStatus("a", "X", last_attempt_at=late, last_success_at=late), "ok")):
             self.assertEqual(status.state, state)
+        same = dict(last_attempt_at=NOW_TEXT, last_success_at=NOW_TEXT)  # two runs in the same second
+        self.assertEqual(CheckStatus("a", "MX", **same, last_failed=True).state, "failed")
+        self.assertEqual(CheckStatus("a", "MX", **same, last_failed=False).state, "ok")
         with self.assertRaises(ValueError):
             CheckStatus("a", "X", last_attempt_at="yesterday")
 
@@ -453,6 +456,7 @@ class AdvancedExampleTests(unittest.TestCase):
         self.assertFalse(report.ok)
         self.assertNotIn("exposed_git_repository", {r.kind for r in report.records})
 
+NOW_TEXT = "2026-12-25T10:00:00Z"
 
 if __name__ == "__main__":
     unittest.main()
