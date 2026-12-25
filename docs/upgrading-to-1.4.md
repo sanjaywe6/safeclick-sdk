@@ -135,4 +135,4 @@ sets for each extension whether it needs ownership verification. Your manifest's
 a hint, and you need no new release and no `statement_addon`. Read
 [Who decides about ownership verification](storage-modules-addons.md#who-decides-about-ownership-verification), then
 check three things: your views don't tell customers to verify first, your most important requests come first in the plan
-(at most 5 run), and kinds that always need a verified asset have a check type of their own.
+(at most 7 run), and kinds that always need a verified asset have a check type of their own.
