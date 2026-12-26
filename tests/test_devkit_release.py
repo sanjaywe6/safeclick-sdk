@@ -310,7 +310,7 @@ class CompatTests(ProjectCase):
                 {"check": "MX", "operation": "DNS_QUERY", "target_scope": "attested_host"}]}})
         section = next(s for s in self.report().sections if s.name == "manifest")
         self.assertTrue(section.ok)
-        self.assertIn("testing authorisation only", " ".join(section.warnings))
+        self.assertIn("extra detail only. It grants nothing", " ".join(section.warnings))
 
     def test_code_rules(self):
         self.edit("src/mail_servers/entry.py", '.with_name("safeclick.json")))', '.with_name("safeclick.json")), app_config="x.apps.Y")')

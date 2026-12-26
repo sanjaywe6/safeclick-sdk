@@ -3,6 +3,15 @@
 All notable changes to `safeclick-sdk`. Versions follow semantic versioning: a new minor version adds to the contract
 without breaking extensions built for an earlier minor version of the same major version.
 
+## Unreleased
+
+Documentation and wording only; the contract is unchanged.
+
+- SafeClick's operator now decides per extension whether ownership verification is needed. The manifest's `verification`,
+  `authorisation` and `statement_addon` are hints or extra detail and grant nothing. The guides explain the rule and the
+  limits on a customer's confirmation ("Who decides about ownership verification").
+- `check` words its note about `statement_addon` accordingly.
+
 ## 1.4.0 (2026-12-25)
 
 Only additions: an extension built for 1.3.0 works unchanged (`tests/compat_130` proves it). See

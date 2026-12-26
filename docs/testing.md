@@ -61,7 +61,8 @@ Fixtures run in order as **successive runs** of the same organisation, one hour 
 open, resolve and reopen, and records gain history. For each fixture, `run` mirrors SafeClick's steps:
 
 1. Only check types of modules that are on, and only for an asset type the manifest covers. Checks run on a
-   testing-authorisation basis, so a fixture with `"verified": false` ends `blocked` (`asset_not_verified`).
+   testing-authorisation basis, so a fixture with `"verified": false` ends `blocked` (`asset_not_verified`). SafeClick's operator may
+   allow more ([who decides](storage-modules-addons.md#who-decides-about-ownership-verification)); `run` doesn't.
 2. `plan` with SafeClick's limits.
 3. Each request is checked against the manifest and the asset's host.
 4. The answer comes from the fixture, or from your adapter loaded on its own as SafeClick's executor loads it

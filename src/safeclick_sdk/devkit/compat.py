@@ -147,8 +147,8 @@ def check_manifest(project: Project, out: Section) -> None:
     if manifest.scheduled_jobs:
         out.errors.append("scheduled_jobs: management commands need a Django app; an SDK-based extension can't declare them")
     if manifest.statement_addon is not None:
-        out.warnings.append("statement_addon: the format is valid, but SafeClick runs extension checks on a testing "
-                            "authorisation only for now; the add-on is not offered to customers")
+        out.warnings.append("statement_addon: SafeClick shows this text as extra detail only. It grants nothing: SafeClick's "
+                            "operator decides whether the extension needs verified assets")
     if not manifest.check_types and not manifest.views:
         out.warnings.append("the extension declares no check types and no views: it does nothing")
     out.notes.append(f"{manifest.id} {manifest.version}: {len(manifest.check_types)} check types, "
